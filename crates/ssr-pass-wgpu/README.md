@@ -184,7 +184,7 @@ specializations, reset and resize) ran cleanly on both backends.
 The offscreen demos live in the workspace under `demos/ssr-demo`:
 
 ```sh
-# Offscreen scene -> target/ssr_demo/{combined,denoised,compare,coverage}.bmp
+# Offscreen scene -> target/ssr_demo/{combined,denoised,compare,coverage}.png
 cargo run -p ssr-demo
 WGPU_BACKEND=gl cargo run -p ssr-demo
 
@@ -196,7 +196,7 @@ WGPU_BACKEND=gl cargo run -p ssr-demo --bin ssr_smoke
 `ssr_demo` renders the shared reflective-floor scene for 8 frames (testing
 temporal accumulation), using plain view-space normals, a roughness texture, no
 velocity texture (camera-only reprojection), and binary hit refinement.
-`compare.bmp` shows denoised output on the left and raw stochastic SSR on the
+`compare.png` shows denoised output on the left and raw stochastic SSR on the
 right.
 
 ## Limitations / differences from three.js example

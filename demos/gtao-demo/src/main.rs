@@ -3,10 +3,10 @@
 // Run with:
 //     cargo run -p gtao-demo
 //
-// It renders every supported normal mode and writes two BMP files per mode
+// It renders every supported normal mode and writes two PNG files per mode
 // into target/gtao_modes/:
-//     <mode>_lit.bmp  - lit scene with AO applied
-//     <mode>_ao.bmp   - the final AO buffer (white = unoccluded)
+//     <mode>_lit.png  - lit scene with AO applied
+//     <mode>_ao.png   - the final AO buffer (white = unoccluded)
 //
 // Modes: depth, plain_view, plain_world, octa_view, octa_world.
 
@@ -217,13 +217,13 @@ fn main() {
         let final_image = read_texture_rgba8(device, queue, &final_texture);
         let ao_image = read_texture_rgba8(device, queue, &ao_debug_texture);
 
-        let lit_path = format!("{OUTPUT_DIR}/{}_lit.bmp", mode.name());
-        let ao_path = format!("{OUTPUT_DIR}/{}_ao.bmp", mode.name());
+        let lit_path = format!("{OUTPUT_DIR}/{}_lit.png", mode.name());
+        let ao_path = format!("{OUTPUT_DIR}/{}_ao.png", mode.name());
         final_image
-            .save_bmp(&lit_path)
+            .save_png(&lit_path)
             .unwrap_or_else(|error| panic!("failed to write {lit_path}: {error}"));
         ao_image
-            .save_bmp(&ao_path)
+            .save_png(&ao_path)
             .unwrap_or_else(|error| panic!("failed to write {ao_path}: {error}"));
         println!("Writing {lit_path}");
         println!("Writing {ao_path}");

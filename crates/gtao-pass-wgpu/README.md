@@ -73,8 +73,8 @@ shared demo scene once per normal mode and writes two files per mode into
 | `octa_view` | octahedral, view space |
 | `octa_world` | octahedral, world space |
 
-Each mode produces `<mode>_lit.bmp` (lit scene with AO applied) and
-`<mode>_ao.bmp` (final AO). The view-space and world-space variants should look
+Each mode produces `<mode>_lit.png` (lit scene with AO applied) and
+`<mode>_ao.png` (final AO). The view-space and world-space variants should look
 nearly identical, which makes it easy to spot a broken normal transform.
 
 After rendering, the example prints a table comparing every AO buffer against

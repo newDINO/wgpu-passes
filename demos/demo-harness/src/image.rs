@@ -13,49 +13,6 @@ pub struct RgbaImage {
 }
 
 impl RgbaImage {
-    pub fn save_bmp(&self, path: impl AsRef<Path>) -> std::io::Result<()> {
-        let path = path.as_ref();
-        if let Some(parent) = path.parent() {
-            if !parent.as_os_str().is_empty() {
-                std::fs::create_dir_all(parent)?;
-            }
-        }
-
-        let (width, height) = (self.width, self.height);
-        let row_size = (width * 3).div_ceil(4) * 4;
-        let file_size = 54 + row_size * height;
-        let mut out = Vec::with_capacity(file_size as usize);
-
-        out.extend_from_slice(b"BM");
-        out.extend_from_slice(&file_size.to_le_bytes());
-        out.extend_from_slice(&[0, 0, 0, 0]);
-        out.extend_from_slice(&54u32.to_le_bytes());
-        out.extend_from_slice(&40u32.to_le_bytes());
-        out.extend_from_slice(&(width as i32).to_le_bytes());
-        out.extend_from_slice(&(height as i32).to_le_bytes());
-        out.extend_from_slice(&1u16.to_le_bytes());
-        out.extend_from_slice(&24u16.to_le_bytes());
-        out.extend_from_slice(&0u32.to_le_bytes());
-        out.extend_from_slice(&(row_size * height).to_le_bytes());
-        out.extend_from_slice(&2835i32.to_le_bytes());
-        out.extend_from_slice(&2835i32.to_le_bytes());
-        out.extend_from_slice(&0u32.to_le_bytes());
-        out.extend_from_slice(&0u32.to_le_bytes());
-
-        for y in (0..height).rev() {
-            let start = (y * width * 4) as usize;
-            let row = &self.pixels[start..start + (width * 4) as usize];
-            for pixel in row.as_chunks::<4>().0 {
-                out.push(pixel[2]);
-                out.push(pixel[1]);
-                out.push(pixel[0]);
-            }
-            out.resize(out.len() + (row_size - width * 3) as usize, 0);
-        }
-
-        std::fs::write(path, out)
-    }
-
     pub fn save_png(&self, path: impl AsRef<Path>) -> Result<(), Box<dyn std::error::Error>> {
         let path = path.as_ref();
         if let Some(parent) = path.parent() {

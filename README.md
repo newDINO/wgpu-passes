@@ -24,10 +24,10 @@ All demos are headless/offscreen and render the same shared scene from
 with the same default camera. Each demo writes its output under `target/`:
 
 ```sh
-# GTAO: target/gtao_modes/{depth,plain_view,plain_world,octa_view,octa_world}_{lit,ao}.bmp
+# GTAO: target/gtao_modes/{depth,plain_view,plain_world,octa_view,octa_world}_{lit,ao}.png
 cargo run -p gtao-demo
 
-# SSR: target/ssr_demo/{combined,denoised,compare,coverage}.bmp
+# SSR: target/ssr_demo/{combined,denoised,compare,coverage}.png
 cargo run -p ssr-demo
 
 # SSR pipeline specializations, reset and resize:
@@ -42,7 +42,7 @@ Run from the workspace root. The demos need a working wgpu adapter
 
 `demo-harness` currently contains only offscreen rendering infrastructure
 (headless device, camera math, shared scene, G-buffer targets, readback and
-BMP/PNG saving). Interactive window demos are not added yet.
+PNG saving). Interactive window demos are not added yet.
 
 ## Development
 

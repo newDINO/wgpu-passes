@@ -4,13 +4,12 @@
 //     cargo run -p ssr-demo
 //     WGPU_BACKEND=gl cargo run -p ssr-demo
 //
-// Renders the shared scene for several frames and writes BMP files into
+// Renders the shared scene for several frames and writes PNG files into
 // target/ssr_demo/:
-//     combined.bmp   - scene lit + denoised reflections
-//     denoised.bmp   - denoised reflection buffer only
-//     raw.bmp        - raw first-frame-style SSR output (accumulated current frame)
-//     compare.bmp    - left: denoised, right: raw
-//     coverage.bmp   - denoised coverage (alpha)
+//     combined.png   - scene lit + denoised reflections
+//     denoised.png   - denoised reflection buffer only
+//     compare.png    - left: denoised, right: raw
+//     coverage.png   - denoised coverage (alpha)
 //
 // The demo uses the plain view-space normal path and no velocity texture, so it
 // exercises camera-only reprojection from depth + previous matrices.
@@ -159,10 +158,10 @@ fn main() {
     std::fs::create_dir_all(OUTPUT_DIR).expect("failed to create output directory");
 
     for (entry, filename) in [
-        ("fs_combined", "combined.bmp"),
-        ("fs_reflection", "denoised.bmp"),
-        ("fs_compare", "compare.bmp"),
-        ("fs_coverage", "coverage.bmp"),
+        ("fs_combined", "combined.png"),
+        ("fs_reflection", "denoised.png"),
+        ("fs_compare", "compare.png"),
+        ("fs_coverage", "coverage.png"),
     ] {
         let pipeline = create_fullscreen_pipeline(
             device,
@@ -178,7 +177,7 @@ fn main() {
         let image = read_texture_rgba8(device, queue, &final_texture);
         let path = format!("{OUTPUT_DIR}/{filename}");
         image
-            .save_bmp(&path)
+            .save_png(&path)
             .unwrap_or_else(|error| panic!("failed to write {path}: {error}"));
 
         let mean = image
