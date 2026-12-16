@@ -4,7 +4,7 @@ use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
 use wgpu::util::DeviceExt;
 
-use crate::math::Camera;
+use crate::camera::Camera;
 
 /// Default camera used by all demos for the shared scene.
 pub fn default_camera(width: u32, height: u32) -> Camera {

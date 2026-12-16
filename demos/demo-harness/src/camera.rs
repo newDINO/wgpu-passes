@@ -1,4 +1,4 @@
-//! Camera math shared by the demos, backed by `glam`.
+//! Camera shared by the demos, backed by `glam`.
 
 use glam::camera::rh::{proj::directx::perspective, view::look_at_mat4};
 use glam::{Mat3, Mat4, Vec3};
