@@ -63,7 +63,7 @@ gtao.render(&queue, &mut encoder);
 
 The offscreen demo lives in the workspace at `demos/gtao-demo`. It renders the
 shared demo scene once per normal mode and writes two files per mode into
-`target/gtao_modes/`:
+`target/demos/gtao/`:
 
 | mode | normal input |
 | --- | --- |

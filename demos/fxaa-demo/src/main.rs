@@ -5,8 +5,8 @@
 //! texture, then reads both results back to CPU memory and writes two PNG
 //! images:
 //!
-//! * `target/offscreen-scene.png` - the raw scene
-//! * `target/offscreen-fxaa.png`  - the FXAA-filtered result
+//! * `target/demos/fxaa/scene.png` - the raw scene
+//! * `target/demos/fxaa/fxaa.png`  - the FXAA-filtered result
 //!
 //! No window or surface is created, so this works on headless machines as long
 //! as wgpu can find an adapter (Vulkan, Metal, DX12, or a software adapter).
@@ -18,8 +18,8 @@
 //! ```
 
 use demo_harness::{
-    GbufferTargets, NormalOutput, SceneRenderer, create_2d_texture, default_camera, headless_gpu,
-    read_texture_rgba8,
+    DEMO_OUTPUT_ROOT, GbufferTargets, NormalOutput, SceneRenderer, create_2d_texture,
+    default_camera, headless_gpu, read_texture_rgba8,
 };
 use fxaa_pass_wgpu::{FxaaConfig, FxaaQuality, FxaaRenderer};
 
@@ -78,13 +78,16 @@ fn main() {
     let scene_image = read_texture_rgba8(device, queue, &scene_targets.color);
     let fxaa_image = read_texture_rgba8(device, queue, &fxaa_texture);
 
+    let output_dir = format!("{DEMO_OUTPUT_ROOT}/fxaa");
+    let scene_path = format!("{output_dir}/scene.png");
+    let fxaa_path = format!("{output_dir}/fxaa.png");
     scene_image
-        .save_png("target/offscreen-scene.png")
-        .expect("failed to write target/offscreen-scene.png");
+        .save_png(&scene_path)
+        .unwrap_or_else(|error| panic!("failed to write {scene_path}: {error}"));
     fxaa_image
-        .save_png("target/offscreen-fxaa.png")
-        .expect("failed to write target/offscreen-fxaa.png");
+        .save_png(&fxaa_path)
+        .unwrap_or_else(|error| panic!("failed to write {fxaa_path}: {error}"));
 
-    println!("wrote target/offscreen-scene.png (aliased scene)");
-    println!("wrote target/offscreen-fxaa.png (FXAA result)");
+    println!("wrote {scene_path} (scene)");
+    println!("wrote {fxaa_path} (FXAA result)");
 }

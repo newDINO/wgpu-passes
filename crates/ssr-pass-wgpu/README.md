@@ -184,7 +184,7 @@ specializations, reset and resize) ran cleanly on both backends.
 The offscreen demos live in the workspace under `demos/ssr-demo`:
 
 ```sh
-# Offscreen scene -> target/ssr_demo/{combined,denoised,compare,coverage}.png
+# Offscreen scene -> target/demos/ssr/{combined,denoised,compare,coverage}.png
 cargo run -p ssr-demo
 WGPU_BACKEND=gl cargo run -p ssr-demo
 

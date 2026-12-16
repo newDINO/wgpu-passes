@@ -5,7 +5,7 @@
 //     WGPU_BACKEND=gl cargo run -p ssr-demo
 //
 // Renders the shared scene for several frames and writes PNG files into
-// target/ssr_demo/:
+// target/demos/ssr/:
 //     combined.png   - scene lit + denoised reflections
 //     denoised.png   - denoised reflection buffer only
 //     compare.png    - left: denoised, right: raw
@@ -15,8 +15,8 @@
 // exercises camera-only reprojection from depth + previous matrices.
 
 use demo_harness::{
-    GbufferTargets, NormalOutput, SceneRenderer, create_2d_texture, create_fullscreen_pipeline,
-    default_camera, draw_fullscreen, headless_gpu, read_texture_rgba8,
+    DEMO_OUTPUT_ROOT, GbufferTargets, NormalOutput, SceneRenderer, create_2d_texture,
+    create_fullscreen_pipeline, default_camera, draw_fullscreen, headless_gpu, read_texture_rgba8,
 };
 use ssr_pass_wgpu::{
     DenoiseParams, NormalEncoding, NormalInput, NormalSpace, RoughnessChannel, RoughnessInput,
@@ -25,7 +25,6 @@ use ssr_pass_wgpu::{
 
 const WIDTH: u32 = 640;
 const HEIGHT: u32 = 360;
-const OUTPUT_DIR: &str = "target/ssr_demo";
 const FRAMES: u32 = 8;
 
 fn main() {
@@ -155,7 +154,8 @@ fn main() {
     );
     let final_view = final_texture.create_view(&Default::default());
 
-    std::fs::create_dir_all(OUTPUT_DIR).expect("failed to create output directory");
+    let output_dir = format!("{DEMO_OUTPUT_ROOT}/ssr");
+    std::fs::create_dir_all(&output_dir).expect("failed to create output directory");
 
     for (entry, filename) in [
         ("fs_combined", "combined.png"),
@@ -175,7 +175,7 @@ fn main() {
         queue.submit([encoder.finish()]);
 
         let image = read_texture_rgba8(device, queue, &final_texture);
-        let path = format!("{OUTPUT_DIR}/{filename}");
+        let path = format!("{output_dir}/{filename}");
         image
             .save_png(&path)
             .unwrap_or_else(|error| panic!("failed to write {path}: {error}"));

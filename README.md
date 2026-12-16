@@ -21,19 +21,20 @@ names and public APIs. They share the demo scene and demo plumbing through
 
 All demos are headless/offscreen and render the same shared scene from
 `demo-harness` (a reflective floor, walls, colored blockers and a bright box)
-with the same default camera. Each demo writes its output under `target/`:
+with the same default camera. All outputs go under `target/demos/`, with one
+subdirectory per demo:
 
 ```sh
-# GTAO: target/gtao_modes/{depth,plain_view,plain_world,octa_view,octa_world}_{lit,ao}.png
+# GTAO: target/demos/gtao/{depth,plain_view,plain_world,octa_view,octa_world}_{lit,ao}.png
 cargo run -p gtao-demo
 
-# SSR: target/ssr_demo/{combined,denoised,compare,coverage}.png
+# SSR: target/demos/ssr/{combined,denoised,compare,coverage}.png
 cargo run -p ssr-demo
 
 # SSR pipeline specializations, reset and resize:
 cargo run -p ssr-demo --bin ssr_smoke
 
-# FXAA: target/offscreen-scene.png and target/offscreen-fxaa.png
+# FXAA: target/demos/fxaa/scene.png and target/demos/fxaa/fxaa.png
 cargo run -p fxaa-demo
 ```
 

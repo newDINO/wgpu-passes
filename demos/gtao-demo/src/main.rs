@@ -4,15 +4,15 @@
 //     cargo run -p gtao-demo
 //
 // It renders every supported normal mode and writes two PNG files per mode
-// into target/gtao_modes/:
+// into target/demos/gtao/:
 //     <mode>_lit.png  - lit scene with AO applied
 //     <mode>_ao.png   - the final AO buffer (white = unoccluded)
 //
 // Modes: depth, plain_view, plain_world, octa_view, octa_world.
 
 use demo_harness::{
-    GbufferTargets, NormalOutput, SceneRenderer, create_2d_texture, create_fullscreen_pipeline,
-    default_camera, draw_fullscreen, headless_gpu, read_texture_rgba8,
+    DEMO_OUTPUT_ROOT, GbufferTargets, NormalOutput, SceneRenderer, create_2d_texture,
+    create_fullscreen_pipeline, default_camera, draw_fullscreen, headless_gpu, read_texture_rgba8,
 };
 use gtao_pass_wgpu::{
     DenoiseParams, GtaoDescriptor, GtaoParams, GtaoRenderer, NormalEncoding, NormalInput,
@@ -21,7 +21,6 @@ use gtao_pass_wgpu::{
 
 const WIDTH: u32 = 1280;
 const HEIGHT: u32 = 720;
-const OUTPUT_DIR: &str = "target/gtao_modes";
 
 /// A normal representation rendered by the demo.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -157,7 +156,8 @@ fn main() {
         wgpu::TextureFormat::Rgba8Unorm,
     );
 
-    std::fs::create_dir_all(OUTPUT_DIR).expect("failed to create output directory");
+    let output_dir = format!("{DEMO_OUTPUT_ROOT}/gtao");
+    std::fs::create_dir_all(&output_dir).expect("failed to create output directory");
 
     let mut mode_ao_pixels: Vec<(NormalMode, Vec<u8>)> = Vec::new();
 
@@ -217,8 +217,8 @@ fn main() {
         let final_image = read_texture_rgba8(device, queue, &final_texture);
         let ao_image = read_texture_rgba8(device, queue, &ao_debug_texture);
 
-        let lit_path = format!("{OUTPUT_DIR}/{}_lit.png", mode.name());
-        let ao_path = format!("{OUTPUT_DIR}/{}_ao.png", mode.name());
+        let lit_path = format!("{output_dir}/{}_lit.png", mode.name());
+        let ao_path = format!("{output_dir}/{}_ao.png", mode.name());
         final_image
             .save_png(&lit_path)
             .unwrap_or_else(|error| panic!("failed to write {lit_path}: {error}"));

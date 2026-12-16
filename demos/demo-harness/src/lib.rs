@@ -15,3 +15,6 @@ pub use glam::{Mat3, Mat4, Vec3};
 pub use gpu::{HeadlessGpu, headless_gpu};
 pub use image::{RgbaImage, aligned_bytes_per_row, read_texture_rgba8};
 pub use scene::{GbufferTargets, NormalOutput, SceneRenderer, create_2d_texture, default_camera};
+
+/// Shared directory under `target/` for all demo output.
+pub const DEMO_OUTPUT_ROOT: &str = "target/demos";
