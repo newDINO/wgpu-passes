@@ -1,0 +1,11 @@
+[package]
+name = "fxaa-pass-wgpu"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "A small, reusable FXAA post-processing pass for wgpu."
+
+[dependencies]
+bytemuck.workspace = true
+wgpu.workspace = true

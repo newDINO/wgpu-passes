@@ -1,0 +1,17 @@
+[package]
+name = "ssr-pass-wgpu"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Stochastic screen space reflections (SSR) with temporal reprojection and recurrent denoising for wgpu"
+readme = "README.md"
+keywords = ["ssr", "screen-space-reflections", "denoise", "wgpu", "webgpu", "webgl2"]
+categories = ["graphics", "rendering", "game-development"]
+
+[dependencies]
+wgpu.workspace = true
+bytemuck.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wgpu = { workspace = true, features = ["webgl"] }

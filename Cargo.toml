@@ -1,0 +1,31 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/gtao-pass-wgpu",
+    "crates/ssr-pass-wgpu",
+    "crates/fxaa-pass-wgpu",
+    "demos/demo-harness",
+    "demos/gtao-demo",
+    "demos/ssr-demo",
+    "demos/fxaa-demo",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/newDINO/wgpu-passes"
+
+[workspace.dependencies]
+bytemuck = { version = "1", features = ["derive"] }
+pollster = "1"
+png = "0.18"
+wgpu = "30"
+
+gtao-pass-wgpu = { version = "0.1.0", path = "crates/gtao-pass-wgpu" }
+ssr-pass-wgpu = { version = "0.1.0", path = "crates/ssr-pass-wgpu" }
+fxaa-pass-wgpu = { version = "0.1.0", path = "crates/fxaa-pass-wgpu" }
+demo-harness = { path = "demos/demo-harness" }
+
+[profile.dev]
+debug = false
