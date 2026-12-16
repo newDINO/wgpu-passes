@@ -5,7 +5,7 @@
 //     cargo run -p ssr-demo --bin ssr_smoke
 //     WGPU_BACKEND=gl cargo run -p ssr-demo --bin ssr_smoke
 
-use demo_harness::{Camera, create_2d_texture, headless_gpu};
+use demo_harness::{Camera, Vec3, create_2d_texture, headless_gpu};
 use ssr_pass_wgpu::{
     DenoiseParams, NormalEncoding, NormalInput, NormalSpace, RoughnessChannel, RoughnessInput,
     SsrDescriptor, SsrParams, SsrRenderer, TemporalParams,
@@ -31,18 +31,18 @@ fn main() {
     let depth_view = depth_tex.create_view(&Default::default());
 
     let camera = Camera::new(
-        [0.0, 2.0, 5.0],
-        [0.0, 0.0, 0.0],
-        [0.0, 1.0, 0.0],
+        Vec3::new(0.0, 2.0, 5.0),
+        Vec3::ZERO,
+        Vec3::Y,
         60.0f32.to_radians(),
         WIDTH as f32 / HEIGHT as f32,
         0.1,
         100.0,
     );
-    let projection = camera.projection;
-    let inv_projection = camera.inv_projection;
-    let view = camera.view;
-    let world = camera.world;
+    let projection = camera.projection.to_cols_array_2d();
+    let inv_projection = camera.inv_projection.to_cols_array_2d();
+    let view = camera.view.to_cols_array_2d();
+    let world = camera.world.to_cols_array_2d();
 
     // Clear the G-buffer to a foreground surface so all shader paths execute.
     fill_gbuffer(

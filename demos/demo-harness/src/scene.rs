@@ -1,16 +1,17 @@
 //! Shared scene, camera and G-buffer targets for every demo.
 
 use bytemuck::{Pod, Zeroable};
+use glam::Vec3;
 use wgpu::util::DeviceExt;
 
-use crate::math::{Camera, Mat4};
+use crate::math::Camera;
 
 /// Default camera used by all demos for the shared scene.
 pub fn default_camera(width: u32, height: u32) -> Camera {
     Camera::new(
-        [0.0, 2.6, 7.2],
-        [0.0, 0.8, -1.0],
-        [0.0, 1.0, 0.0],
+        Vec3::new(0.0, 2.6, 7.2),
+        Vec3::new(0.0, 0.8, -1.0),
+        Vec3::Y,
         55.0f32.to_radians(),
         width as f32 / height as f32,
         0.1,
@@ -76,8 +77,8 @@ struct Vertex {
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct CameraUniform {
-    view_projection: Mat4,
-    view: Mat4,
+    view_projection: [[f32; 4]; 4],
+    view: [[f32; 4]; 4],
 }
 
 /// Create a 2D texture with a single mip and sample.
@@ -347,8 +348,8 @@ impl SceneRenderer {
         normal_output: NormalOutput,
     ) {
         let camera_uniform = CameraUniform {
-            view_projection: camera.view_projection,
-            view: camera.view,
+            view_projection: camera.view_projection.to_cols_array_2d(),
+            view: camera.view.to_cols_array_2d(),
         };
         queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&camera_uniform));
 

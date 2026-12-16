@@ -173,8 +173,8 @@ fn main() {
                 denoise: Some(DenoiseParams::default()),
             },
         );
-        gtao.uniforms.camera_projection = camera.projection;
-        gtao.uniforms.inv_camera_projection = camera.inv_projection;
+        gtao.uniforms.camera_projection = camera.projection.to_cols_array_2d();
+        gtao.uniforms.inv_camera_projection = camera.inv_projection.to_cols_array_2d();
         gtao.uniforms.camera_view_rotation = camera.view_rotation();
 
         let composite_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {

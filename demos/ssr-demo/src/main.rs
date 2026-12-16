@@ -82,10 +82,10 @@ fn main() {
             denoise: Some(DenoiseParams::default()),
         },
     );
-    ssr.uniforms.camera_projection = camera.projection;
-    ssr.uniforms.inv_camera_projection = camera.inv_projection;
-    ssr.uniforms.camera_view_matrix = camera.view;
-    ssr.uniforms.camera_world_matrix = camera.world;
+    ssr.uniforms.camera_projection = camera.projection.to_cols_array_2d();
+    ssr.uniforms.inv_camera_projection = camera.inv_projection.to_cols_array_2d();
+    ssr.uniforms.camera_view_matrix = camera.view.to_cols_array_2d();
+    ssr.uniforms.camera_world_matrix = camera.world.to_cols_array_2d();
 
     for _ in 0..FRAMES {
         let mut encoder = device.create_command_encoder(&Default::default());
