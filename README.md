@@ -41,10 +41,6 @@ cargo run -p fxaa-demo
 Run from the workspace root. The demos need a working wgpu adapter
 (Vulkan/Metal/DX12/GL or a software adapter), but no window or display server.
 
-`demo-harness` currently contains only offscreen rendering infrastructure
-(headless device, camera math, shared scene, G-buffer targets, readback and
-PNG saving). Interactive window demos are not added yet.
-
 ## Development
 
 ```sh
@@ -60,17 +56,6 @@ cargo publish -p ssr-pass-wgpu
 cargo publish -p fxaa-pass-wgpu
 ```
 
-Workspace dependency entries use `version` + `path`, so publishing strips the
-path and resolves the published wgpu/bytemuck versions from crates.io.
-
-### History
-
-The three pass crates were moved from their previous standalone repositories
-(`gtao-pass-wgpu`, `ssr-pass-wgpu`, `fxaa-pass-wgpu`) into this workspace. The
-old git history was not imported; the previous repositories remain available
-if you need their early commit history. No release-blocking migration issues
-were identified for the current `0.1.0` versions.
-
 ## License
 
 All crates in this workspace are licensed under either of Apache License,
@@ -82,5 +67,4 @@ MIT licensed. Their original copyright and license notices are preserved in
 `crates/gtao-pass-wgpu/LICENSE-THREEJS` and
 `crates/ssr-pass-wgpu/LICENSE-THREEJS`.
 
-[`wgpu`]: https://wgpu.rs
 [three.js]: https://github.com/mrdoob/three.js
