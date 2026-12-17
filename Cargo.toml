@@ -21,8 +21,8 @@ bytemuck = { version = "1", features = ["derive"] }
 glam = "0.34"
 pollster = "1"
 png = "0.18"
-wgpu = "30"
-naga = "30"
+wgpu = "31"
+naga = "31"
 
 gtao-pass-wgpu = { version = "0.1.0", path = "crates/gtao-pass-wgpu" }
 ssr-pass-wgpu = { version = "0.1.0", path = "crates/ssr-pass-wgpu" }

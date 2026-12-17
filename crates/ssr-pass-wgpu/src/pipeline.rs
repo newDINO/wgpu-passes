@@ -172,6 +172,7 @@ pub(crate) fn create_render_texture(
         format,
         usage,
         view_formats: &[],
+        texture_binding_view_dimension: None,
     });
     texture.create_view(&wgpu::TextureViewDescriptor::default())
 }
@@ -235,6 +236,7 @@ fn create_dummy_texture(device: &wgpu::Device, label: &str) -> wgpu::TextureView
         format: wgpu::TextureFormat::Rgba16Float,
         usage: wgpu::TextureUsages::TEXTURE_BINDING,
         view_formats: &[],
+        texture_binding_view_dimension: None,
     });
     texture.create_view(&wgpu::TextureViewDescriptor::default())
 }
