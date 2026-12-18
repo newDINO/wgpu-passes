@@ -21,6 +21,8 @@ const FONT: &[u8] = include_bytes!("../assets/ComicMono.ttf");
 
 const PANEL_MARGIN: f32 = 12.0;
 const PANEL_MAX_WIDTH: f32 = 324.0;
+/// Height of the collapsed panel bar, including frame border and padding.
+const PANEL_COLLAPSED_HEIGHT: f32 = 50.0;
 
 /// Caller-owned state for the demo UI.
 pub struct Demo {
@@ -33,6 +35,7 @@ pub struct Demo {
     temporal: TemporalParams,
     render_scale: f32,
     smoothed_frame_seconds: f32,
+    panel_collapsed: bool,
     ui_state: UiState,
 }
 
@@ -133,6 +136,7 @@ impl Demo {
             temporal: TemporalParams::default(),
             render_scale: 1.0,
             smoothed_frame_seconds: 0.0,
+            panel_collapsed: false,
             ui_state: UiState {
                 scroll: ScrollState::new(),
                 camera_pointer: PointerState::new(),
@@ -167,6 +171,7 @@ impl Demo {
             temporal,
             render_scale,
             smoothed_frame_seconds,
+            panel_collapsed,
             ui_state,
         } = self;
         let UiState {
@@ -197,12 +202,32 @@ impl Demo {
             let panel_height = (viewport.y - PANEL_MARGIN * 2.0).max(0.0);
 
             if panel_width > 0.0 && panel_height > 0.0 {
+                let frame_height = if *panel_collapsed {
+                    PANEL_COLLAPSED_HEIGHT.min(panel_height)
+                } else {
+                    panel_height
+                };
                 ui.place_at(pos2(PANEL_MARGIN, PANEL_MARGIN), |ui| {
                     let (_, response) = ui.sized_frame(
-                        vec2(panel_width, panel_height),
+                        vec2(panel_width, frame_height),
                         panel_frame_style(),
                         |ui| {
-                            ui.label("wgpu-passes");
+                            if *panel_collapsed {
+                                ui.horizontal(|ui| {
+                                    ui.label("wgpu-passes");
+                                    if ui.button("Show").pressed {
+                                        *panel_collapsed = false;
+                                    }
+                                });
+                                return;
+                            }
+
+                            ui.horizontal(|ui| {
+                                ui.label("wgpu-passes");
+                                if ui.button("Hide").pressed {
+                                    *panel_collapsed = true;
+                                }
+                            });
                             ui.label(&format!("Window: {physical_width} x {physical_height}"));
                             ui.label(&format!(
                                 "Render: {display_render_width} x {display_render_height} ({:.0}%)",

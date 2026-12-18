@@ -29,8 +29,8 @@ the selected pass (`FXAA`, `GTAO` or `SSR`) and overlays `tinim-gui` controls.
 Drag the scene with the mouse or a touch pointer to orbit the camera, use the
 wheel to zoom, adjust the 3D render resolution scale, and pick the effect plus
 its parameters from the panel. The panel also shows the window resolution,
-internal render resolution and smoothed FPS; the UI always stays at the native
-window resolution.
+internal render resolution and smoothed FPS, and can be collapsed with its
+Hide/Show button; the UI always stays at the native window resolution.
 
 The demo is split into three crates like the tinim-gui demo workspace:
 
