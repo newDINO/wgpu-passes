@@ -11,7 +11,10 @@ use tinim_gui::{
 };
 
 use crate::camera::OrbitCamera;
-use crate::renderer::{DemoMode, RenderParams, SsrRenderSettings};
+use crate::renderer::{
+    DemoMode, MAX_RENDER_SCALE, MIN_RENDER_SCALE, RenderParams, SsrRenderSettings,
+    scaled_render_size,
+};
 
 /// Comic Mono is embedded so the demo renders identically on native and web.
 const FONT: &[u8] = include_bytes!("../assets/ComicMono.ttf");
@@ -28,6 +31,7 @@ pub struct Demo {
     gtao: GtaoParams,
     ssr: SsrParams,
     temporal: TemporalParams,
+    render_scale: f32,
     smoothed_frame_seconds: f32,
     ui_state: UiState,
 }
@@ -39,6 +43,7 @@ struct UiState {
 }
 
 struct PanelState {
+    render_scale: SliderState,
     camera_fov: SliderState,
 
     fxaa_edge_threshold: SliderState,
@@ -69,6 +74,7 @@ struct PanelState {
 impl Default for PanelState {
     fn default() -> Self {
         Self {
+            render_scale: SliderState::new(),
             camera_fov: SliderState::new(),
             fxaa_edge_threshold: SliderState::new(),
             fxaa_edge_threshold_min: SliderState::new(),
@@ -125,6 +131,7 @@ impl Demo {
             gtao: GtaoParams::default(),
             ssr: SsrRenderSettings::default().params,
             temporal: TemporalParams::default(),
+            render_scale: 1.0,
             smoothed_frame_seconds: 0.0,
             ui_state: UiState {
                 scroll: ScrollState::new(),
@@ -158,6 +165,7 @@ impl Demo {
             gtao,
             ssr,
             temporal,
+            render_scale,
             smoothed_frame_seconds,
             ui_state,
         } = self;
@@ -166,6 +174,10 @@ impl Demo {
             camera_pointer,
             panel,
         } = ui_state;
+
+        let display_render_scale = *render_scale;
+        let (display_render_width, display_render_height) =
+            scaled_render_size(physical_width, physical_height, display_render_scale);
 
         if dt.is_finite() && dt > 0.0 {
             if *smoothed_frame_seconds > 0.0 {
@@ -191,7 +203,11 @@ impl Demo {
                         panel_frame_style(),
                         |ui| {
                             ui.label("wgpu-passes");
-                            ui.label(&format!("Resolution: {physical_width} x {physical_height}"));
+                            ui.label(&format!("Window: {physical_width} x {physical_height}"));
+                            ui.label(&format!(
+                                "Render: {display_render_width} x {display_render_height} ({:.0}%)",
+                                display_render_scale * 100.0
+                            ));
                             if fps > 0.0 {
                                 ui.label(&format!("FPS: {fps:.1}"));
                             } else {
@@ -200,7 +216,17 @@ impl Demo {
                             let size = ui.available_size();
                             let _ =
                                 ui.scrollable_with_bars(size, ScrollBars::VERTICAL, scroll, |ui| {
-                                    draw_panel(ui, panel, mode, camera, fxaa, gtao, ssr, temporal);
+                                    draw_panel(
+                                        ui,
+                                        panel,
+                                        mode,
+                                        camera,
+                                        fxaa,
+                                        gtao,
+                                        ssr,
+                                        temporal,
+                                        render_scale,
+                                    );
                                 });
                         },
                     );
@@ -234,14 +260,18 @@ impl Demo {
                 }
             }
 
-            let aspect = if viewport.y > 0.0 {
-                viewport.x / viewport.y
+            let render_scale = *render_scale;
+            let (render_width, render_height) =
+                scaled_render_size(physical_width, physical_height, render_scale);
+            let aspect = if render_width > 0 && render_height > 0 {
+                render_width as f32 / render_height as f32
             } else {
                 1.0
             };
             *out = RenderParams {
                 camera: camera.camera(aspect),
                 mode: *mode,
+                render_scale,
                 fxaa: *fxaa,
                 gtao: *gtao,
                 ssr: SsrRenderSettings {
@@ -264,6 +294,7 @@ fn panel_frame_style() -> FrameStyle {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn draw_panel(
     ui: &mut Ui<'_>,
     panel: &mut PanelState,
@@ -273,8 +304,22 @@ fn draw_panel(
     gtao: &mut GtaoParams,
     ssr: &mut SsrParams,
     temporal: &mut TemporalParams,
+    render_scale: &mut f32,
 ) {
     ui.label("Drag to orbit, wheel to zoom");
+    ui.label("Display");
+    let min_percent = MIN_RENDER_SCALE * 100.0;
+    let max_percent = MAX_RENDER_SCALE * 100.0;
+    let mut scale_percent = *render_scale * 100.0;
+    ui.label(&format!("Render scale: {scale_percent:.0}%"));
+    let _ = ui.slider(
+        &mut scale_percent,
+        min_percent..=max_percent,
+        &mut panel.render_scale,
+    );
+    *render_scale = (scale_percent / 100.0).clamp(MIN_RENDER_SCALE, MAX_RENDER_SCALE);
+    ui.separator();
+
     ui.horizontal(|ui| {
         for value in DemoMode::ALL {
             ui.selectable_value(mode, value, value.label());

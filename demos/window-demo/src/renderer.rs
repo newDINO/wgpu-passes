@@ -20,6 +20,27 @@ const SCENE_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 /// Format of the final 3D image that the UI pass is composited over.
 const FINAL_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
+/// Smallest supported render resolution scale.
+pub(crate) const MIN_RENDER_SCALE: f32 = 0.25;
+/// Largest supported render resolution scale.
+pub(crate) const MAX_RENDER_SCALE: f32 = 1.0;
+
+pub(crate) fn sanitize_render_scale(scale: f32) -> f32 {
+    if scale.is_finite() {
+        scale.clamp(MIN_RENDER_SCALE, MAX_RENDER_SCALE)
+    } else {
+        1.0
+    }
+}
+
+/// Computes the offscreen 3D render resolution from the native output size.
+pub(crate) fn scaled_render_size(width: u32, height: u32, scale: f32) -> (u32, u32) {
+    let scale = sanitize_render_scale(scale);
+    let width = ((width as f32 * scale).round() as u32).max(1);
+    let height = ((height as f32 * scale).round() as u32).max(1);
+    (width, height)
+}
+
 /// Which screen-space effect the interactive demo runs on the shared scene.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DemoMode {
@@ -71,6 +92,9 @@ impl Default for SsrRenderSettings {
 pub struct RenderParams {
     pub camera: Camera,
     pub mode: DemoMode,
+    /// Scalar applied to the native output size to obtain the 3D render
+    /// resolution. UI rendering always stays at the native output size.
+    pub render_scale: f32,
     pub fxaa: FxaaConfig,
     pub gtao: GtaoParams,
     pub ssr: SsrRenderSettings,
@@ -81,6 +105,7 @@ impl Default for RenderParams {
         Self {
             camera: default_camera(16, 9),
             mode: DemoMode::Fxaa,
+            render_scale: 1.0,
             fxaa: FxaaConfig::default(),
             gtao: GtaoParams::default(),
             ssr: SsrRenderSettings::default(),
@@ -385,8 +410,11 @@ pub struct DemoRenderer {
     scene: SceneRenderer,
     pipelines: Pipelines,
     size: SizeResources,
-    width: u32,
-    height: u32,
+    output_width: u32,
+    output_height: u32,
+    render_width: u32,
+    render_height: u32,
+    render_scale: f32,
     last_mode: Option<DemoMode>,
 }
 
@@ -397,31 +425,53 @@ impl DemoRenderer {
         width: u32,
         height: u32,
     ) -> Self {
-        let width = width.max(1);
-        let height = height.max(1);
+        let output_width = width.max(1);
+        let output_height = height.max(1);
+        let render_scale = 1.0;
+        let (render_width, render_height) =
+            scaled_render_size(output_width, output_height, render_scale);
         let scene = SceneRenderer::new(device, SCENE_FORMAT);
         let pipelines = Pipelines::new(device, target_format);
-        let size = SizeResources::new(device, &pipelines, width, height);
+        let size = SizeResources::new(device, &pipelines, render_width, render_height);
         Self {
             scene,
             pipelines,
             size,
-            width,
-            height,
+            output_width,
+            output_height,
+            render_width,
+            render_height,
+            render_scale,
             last_mode: None,
         }
     }
 
-    /// Recreates the offscreen G-buffer and pass renderers for a new window size.
+    /// The current offscreen 3D render resolution in pixels.
+    pub fn render_size(&self) -> (u32, u32) {
+        (self.render_width, self.render_height)
+    }
+
+    /// Recreates the offscreen 3D resources for a new native window size.
     pub fn resize(&mut self, device: &wgpu::Device, width: u32, height: u32) {
-        let width = width.max(1);
-        let height = height.max(1);
-        if width == self.width && height == self.height {
+        let output_width = width.max(1);
+        let output_height = height.max(1);
+        if output_width == self.output_width && output_height == self.output_height {
             return;
         }
-        self.width = width;
-        self.height = height;
-        self.size = SizeResources::new(device, &self.pipelines, width, height);
+        self.output_width = output_width;
+        self.output_height = output_height;
+        self.sync_render_size(device);
+    }
+
+    fn sync_render_size(&mut self, device: &wgpu::Device) {
+        let (render_width, render_height) =
+            scaled_render_size(self.output_width, self.output_height, self.render_scale);
+        if render_width == self.render_width && render_height == self.render_height {
+            return;
+        }
+        self.render_width = render_width;
+        self.render_height = render_height;
+        self.size = SizeResources::new(device, &self.pipelines, render_width, render_height);
         self.last_mode = None;
     }
 
@@ -435,6 +485,9 @@ impl DemoRenderer {
         surface_view: &wgpu::TextureView,
         params: &RenderParams,
     ) {
+        self.render_scale = sanitize_render_scale(params.render_scale);
+        self.sync_render_size(device);
+
         self.scene.render(
             queue,
             encoder,
@@ -505,6 +558,8 @@ impl DemoRenderer {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
     fn validate_shader(source: &str) {
         let module = wgpu::naga::front::wgsl::parse_str(source)
             .unwrap_or_else(|error| panic!("invalid WGSL: {error}"));
@@ -522,5 +577,16 @@ mod tests {
         validate_shader(include_str!("shaders/present.wgsl"));
         validate_shader(include_str!("shaders/gtao_composite.wgsl"));
         validate_shader(include_str!("shaders/ssr_composite.wgsl"));
+    }
+
+    #[test]
+    fn render_size_scales_and_clamps() {
+        assert_eq!(scaled_render_size(1280, 800, 1.0), (1280, 800));
+        assert_eq!(scaled_render_size(1280, 800, 0.75), (960, 600));
+        assert_eq!(scaled_render_size(1280, 800, 0.25), (320, 200));
+        assert_eq!(scaled_render_size(1, 1, 0.25), (1, 1));
+        assert_eq!(scaled_render_size(1280, 800, 0.0), (320, 200));
+        assert_eq!(scaled_render_size(1280, 800, 4.0), (1280, 800));
+        assert_eq!(scaled_render_size(1280, 800, f32::NAN), (1280, 800));
     }
 }
