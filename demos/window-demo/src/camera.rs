@@ -53,20 +53,48 @@ impl OrbitCamera {
 
     /// Zooms the camera from a wheel delta in logical points.
     pub fn zoom(&mut self, scroll_y: f32) {
-        let factor = (-scroll_y * ZOOM_SENSITIVITY).exp();
-        self.distance = (self.distance * factor).clamp(MIN_DISTANCE, MAX_DISTANCE);
+        if !scroll_y.is_finite() {
+            return;
+        }
+        let exponent = (scroll_y * ZOOM_SENSITIVITY).clamp(-30.0, 30.0);
+        self.zoom_by_factor(exponent.exp());
+    }
+
+    /// Zooms by a multiplicative factor. Factors above one zoom in (move the
+    /// camera closer to the target), matching two fingers spreading apart.
+    pub fn zoom_by_factor(&mut self, factor: f32) {
+        if factor.is_finite() && factor > 0.0 {
+            self.distance = (self.distance / factor).clamp(MIN_DISTANCE, MAX_DISTANCE);
+        }
+    }
+
+    /// Pans the camera and its target parallel to the view plane from a
+    /// pointer drag in logical points. `viewport_height` is the logical viewport
+    /// height used to keep world movement matched to the pointer.
+    pub fn pan(&mut self, dx: f32, dy: f32, viewport_height: f32) {
+        if !dx.is_finite() || !dy.is_finite() {
+            return;
+        }
+        let forward = -self.orbit_direction();
+        let right = forward.cross(Vec3::Y).normalize_or_zero();
+        if right.length_squared() < 1e-6 {
+            return;
+        }
+        let up = right.cross(forward);
+        let world_per_pixel =
+            2.0 * self.distance * (self.fov_y * 0.5).tan() / viewport_height.max(1.0);
+        self.target += (-right * dx + up * dy) * world_per_pixel;
+    }
+
+    fn orbit_direction(&self) -> Vec3 {
+        let (sin_yaw, cos_yaw) = self.yaw.sin_cos();
+        let (sin_pitch, cos_pitch) = self.pitch.sin_cos();
+        Vec3::new(cos_pitch * sin_yaw, sin_pitch, cos_pitch * cos_yaw)
     }
 
     /// Camera eye position derived from the orbit parameters.
     pub fn eye(&self) -> Vec3 {
-        let (sin_yaw, cos_yaw) = self.yaw.sin_cos();
-        let (sin_pitch, cos_pitch) = self.pitch.sin_cos();
-        self.target
-            + Vec3::new(
-                self.distance * cos_pitch * sin_yaw,
-                self.distance * sin_pitch,
-                self.distance * cos_pitch * cos_yaw,
-            )
+        self.target + self.orbit_direction() * self.distance
     }
 
     /// Builds the matrices used by the scene and screen-space passes.
@@ -110,5 +138,32 @@ mod tests {
         assert_eq!(camera.pitch, MAX_PITCH);
         camera.orbit(0.0, -1_000_000.0);
         assert_eq!(camera.pitch, MIN_PITCH);
+    }
+
+    #[test]
+    fn pinch_zoom_factor_zooms_in_and_clamps() {
+        let mut camera = OrbitCamera::default();
+        let distance = camera.distance;
+        camera.zoom_by_factor(2.0);
+        assert!((camera.distance - distance * 0.5).abs() < 1e-4);
+        camera.zoom_by_factor(f32::NAN);
+        assert!((camera.distance - distance * 0.5).abs() < 1e-4);
+    }
+
+    #[test]
+    fn pan_translates_the_target_parallel_to_the_view_plane() {
+        let mut camera = OrbitCamera::default();
+        let target = camera.target;
+        let distance = camera.distance;
+
+        camera.pan(100.0, 0.0, 600.0);
+        assert!(camera.target.x < target.x);
+        assert!((camera.target.y - target.y).abs() < 1e-4);
+        assert!((camera.target.z - target.z).abs() < 1e-4);
+        assert_eq!(camera.distance, distance);
+
+        let target = camera.target;
+        camera.pan(0.0, 100.0, 600.0);
+        assert!(camera.target.y > target.y);
     }
 }

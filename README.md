@@ -26,8 +26,9 @@ names and public APIs. They share the demo scene and demo plumbing through
 
 `window-demo` renders the shared scene to a live window using `winit`, draws
 the selected pass (`FXAA`, `GTAO` or `SSR`) and overlays `tinim-gui` controls.
-Drag the scene with the mouse or a touch pointer to orbit the camera, use the
-wheel to zoom, adjust the 3D render resolution scale, and pick the effect plus
+Drag the scene with the mouse or one touch pointer to orbit the camera, use
+the wheel to zoom, or use two touch pointers to pinch-zoom and pan the camera.
+Adjust the 3D render resolution scale, and pick the effect plus
 its parameters from the panel. The panel also shows the window resolution,
 internal render resolution and smoothed FPS, and can be collapsed with its
 Hide/Show button; the UI always stays at the native window resolution.

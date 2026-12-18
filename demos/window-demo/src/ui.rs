@@ -6,8 +6,9 @@ use fxaa_pass_wgpu::{FxaaConfig, FxaaQuality};
 use gtao_pass_wgpu::GtaoParams;
 use ssr_pass_wgpu::{SsrParams, TemporalParams};
 use tinim_gui::{
-    Color32, Context, Edges, FrameStyle, FullOutput, PointerState, Pos2, RawInput, Rect,
-    ScrollBars, ScrollState, SliderState, Stroke, Style, TextureId, Ui, Vec2, pos2, vec2,
+    Color32, Context, Edges, FrameStyle, FullOutput, PointerId, PointerInput, PointerKind, Pos2,
+    RawInput, Rect, ScrollBars, ScrollState, SliderState, Stroke, Style, TextureId, Ui, Vec2, pos2,
+    vec2,
 };
 
 use crate::camera::OrbitCamera;
@@ -41,8 +42,157 @@ pub struct Demo {
 
 struct UiState {
     scroll: ScrollState,
-    camera_pointer: PointerState,
+    camera_input: CameraInputState,
     panel: PanelState,
+}
+
+/// Tracks active scene pointers so mouse drags orbit and one- or two-finger
+/// touch gestures can orbit, pinch-zoom and pan without interfering with the UI.
+#[derive(Default)]
+struct CameraInputState {
+    mouse_drag: Option<PointerId>,
+    touch_ids: Vec<PointerId>,
+    last_touches: Vec<(PointerId, Vec2)>,
+}
+
+impl CameraInputState {
+    fn update(
+        &mut self,
+        input: &RawInput,
+        panel_rect: Rect,
+        viewport_height: f32,
+        camera: &mut OrbitCamera,
+    ) {
+        self.update_mouse(&input.pointers, panel_rect, camera);
+        self.update_touches(&input.pointers, panel_rect, viewport_height, camera);
+    }
+
+    fn update_mouse(
+        &mut self,
+        pointers: &[PointerInput],
+        panel_rect: Rect,
+        camera: &mut OrbitCamera,
+    ) {
+        if let Some(id) = self.mouse_drag {
+            match pointers
+                .iter()
+                .find(|pointer| pointer.id == id && pointer.kind != PointerKind::Touch)
+            {
+                Some(pointer) if pointer.down => {
+                    if !pointer.pressed && (pointer.delta.x != 0.0 || pointer.delta.y != 0.0) {
+                        camera.orbit(pointer.delta.x, pointer.delta.y);
+                    }
+                }
+                _ => self.mouse_drag = None,
+            }
+        }
+
+        if self.mouse_drag.is_none() {
+            let candidate = pointers.iter().find(|pointer| {
+                pointer.kind != PointerKind::Touch
+                    && pointer.down
+                    && pointer.pressed
+                    && pointer.pos.is_some_and(|pos| !panel_rect.contains(pos))
+            });
+            if let Some(pointer) = candidate {
+                self.mouse_drag = Some(pointer.id);
+            }
+        }
+    }
+
+    fn update_touches(
+        &mut self,
+        pointers: &[PointerInput],
+        panel_rect: Rect,
+        viewport_height: f32,
+        camera: &mut OrbitCamera,
+    ) {
+        // Keep previously tracked contacts while they remain down and positioned.
+        self.touch_ids.retain(|id| {
+            pointers.iter().any(|pointer| {
+                pointer.id == *id
+                    && pointer.kind == PointerKind::Touch
+                    && pointer.down
+                    && pointer.pos.is_some()
+            })
+        });
+
+        // Add new scene contacts, ignoring touches that start on the UI panel.
+        if self.touch_ids.len() < 2 {
+            for pointer in pointers {
+                if self.touch_ids.len() == 2 {
+                    break;
+                }
+                if pointer.kind == PointerKind::Touch
+                    && pointer.down
+                    && pointer.pressed
+                    && !self.touch_ids.contains(&pointer.id)
+                    && pointer.pos.is_some_and(|pos| !panel_rect.contains(pos))
+                {
+                    self.touch_ids.push(pointer.id);
+                }
+            }
+        }
+
+        let current: Vec<(PointerId, Vec2)> = self
+            .touch_ids
+            .iter()
+            .filter_map(|id| {
+                let pointer = pointers.iter().find(|pointer| {
+                    pointer.id == *id && pointer.kind == PointerKind::Touch && pointer.down
+                })?;
+                let pos = pointer.pos?;
+                Some((*id, vec2(pos.x, pos.y)))
+            })
+            .collect();
+
+        let same_set = current.len() == self.last_touches.len()
+            && current
+                .iter()
+                .all(|(id, _)| self.last_touches.iter().any(|(old, _)| old == id));
+
+        if same_set {
+            match current.as_slice() {
+                [(_, current)] => {
+                    let last = self.last_touches[0].1;
+                    let delta = *current - last;
+                    if delta.x != 0.0 || delta.y != 0.0 {
+                        camera.orbit(delta.x, delta.y);
+                    }
+                }
+                [(id_a, current_a), (id_b, current_b)] => {
+                    let last_a = self
+                        .last_touches
+                        .iter()
+                        .find(|(id, _)| id == id_a)
+                        .map(|(_, pos)| *pos)
+                        .expect("touch set matches previous frame");
+                    let last_b = self
+                        .last_touches
+                        .iter()
+                        .find(|(id, _)| id == id_b)
+                        .map(|(_, pos)| *pos)
+                        .expect("touch set matches previous frame");
+
+                    let current_centroid = (*current_a + *current_b) * 0.5;
+                    let last_centroid = (last_a + last_b) * 0.5;
+                    let pan_delta = current_centroid - last_centroid;
+
+                    let current_distance = (*current_a - *current_b).length();
+                    let last_distance = (last_a - last_b).length();
+                    if last_distance > 0.5 && current_distance > 0.5 {
+                        camera.zoom_by_factor(current_distance / last_distance);
+                    }
+                    if pan_delta.x != 0.0 || pan_delta.y != 0.0 {
+                        camera.pan(pan_delta.x, pan_delta.y, viewport_height);
+                    }
+                }
+                _ => {}
+            }
+        }
+
+        self.last_touches = current;
+    }
 }
 
 struct PanelState {
@@ -139,7 +289,7 @@ impl Demo {
             panel_collapsed: false,
             ui_state: UiState {
                 scroll: ScrollState::new(),
-                camera_pointer: PointerState::new(),
+                camera_input: CameraInputState::default(),
                 panel: PanelState::default(),
             },
         }
@@ -176,7 +326,7 @@ impl Demo {
         } = self;
         let UiState {
             scroll,
-            camera_pointer,
+            camera_input,
             panel,
         } = ui_state;
 
@@ -265,12 +415,9 @@ impl Demo {
                 let _ = ui.interact(panel_rect);
             }
 
-            // Mouse and touch drags outside the panel orbit the camera.
-            let viewport_rect = Rect::from_min_size(Pos2::ZERO, viewport);
-            let pointer = ui.pointer_interact(viewport_rect, camera_pointer);
-            if pointer.active && (pointer.delta.x != 0.0 || pointer.delta.y != 0.0) {
-                camera.orbit(pointer.delta.x, pointer.delta.y);
-            }
+            // Scene pointers orbit, pinch-zoom and pan the camera. UI pointers that
+            // started inside the panel are ignored by the camera input tracker.
+            camera_input.update(ui.input(), panel_rect, viewport.y, camera);
 
             // The wheel zooms the camera unless the pointer is over the panel.
             let scroll_delta = ui.input().scroll;
@@ -614,6 +761,77 @@ mod tests {
         let _ = demo.run(viewport, 1.0, wheel, &mut out);
         assert!(demo.camera.distance < initial_distance);
         assert!(out.camera.view_projection != Default::default());
+    }
+
+    #[test]
+    fn two_finger_touch_pinches_and_pans_the_camera() {
+        let mut demo = Demo::new();
+        let viewport = vec2(800.0, 600.0);
+        let mut out = RenderParams::default();
+        let initial_distance = demo.camera.distance;
+        let initial_target = demo.camera.target;
+
+        let start = RawInput {
+            pointers: vec![
+                PointerInput::touch(PointerId(1), pos2(400.0, 300.0))
+                    .with_down(true)
+                    .with_pressed(true),
+                PointerInput::touch(PointerId(2), pos2(440.0, 300.0))
+                    .with_down(true)
+                    .with_pressed(true),
+            ],
+            ..Default::default()
+        };
+        let _ = demo.run(viewport, 1.0, start, &mut out);
+
+        let gesture = RawInput {
+            pointers: vec![
+                PointerInput::touch(PointerId(1), pos2(390.0, 290.0))
+                    .with_down(true)
+                    .with_delta(vec2(-10.0, -10.0)),
+                PointerInput::touch(PointerId(2), pos2(470.0, 330.0))
+                    .with_down(true)
+                    .with_delta(vec2(30.0, 30.0)),
+            ],
+            ..Default::default()
+        };
+        let _ = demo.run(viewport, 1.0, gesture, &mut out);
+
+        assert!(demo.camera.distance < initial_distance);
+        assert_ne!(demo.camera.target, initial_target);
+    }
+
+    #[test]
+    fn touch_starting_on_panel_does_not_move_the_camera() {
+        let mut demo = Demo::new();
+        let viewport = vec2(800.0, 600.0);
+        let mut out = RenderParams::default();
+        let initial_yaw = demo.camera.yaw;
+        let initial_target = demo.camera.target;
+        let initial_distance = demo.camera.distance;
+
+        let start = RawInput {
+            pointers: vec![
+                PointerInput::touch(PointerId(1), pos2(60.0, 60.0))
+                    .with_down(true)
+                    .with_pressed(true),
+            ],
+            ..Default::default()
+        };
+        let _ = demo.run(viewport, 1.0, start, &mut out);
+        let drag = RawInput {
+            pointers: vec![
+                PointerInput::touch(PointerId(1), pos2(100.0, 100.0))
+                    .with_down(true)
+                    .with_delta(vec2(40.0, 40.0)),
+            ],
+            ..Default::default()
+        };
+        let _ = demo.run(viewport, 1.0, drag, &mut out);
+
+        assert_eq!(demo.camera.yaw, initial_yaw);
+        assert_eq!(demo.camera.target, initial_target);
+        assert_eq!(demo.camera.distance, initial_distance);
     }
 
     #[test]
