@@ -28,6 +28,7 @@ pub struct Demo {
     gtao: GtaoParams,
     ssr: SsrParams,
     temporal: TemporalParams,
+    smoothed_frame_seconds: f32,
     ui_state: UiState,
 }
 
@@ -124,6 +125,7 @@ impl Demo {
             gtao: GtaoParams::default(),
             ssr: SsrRenderSettings::default().params,
             temporal: TemporalParams::default(),
+            smoothed_frame_seconds: 0.0,
             ui_state: UiState {
                 scroll: ScrollState::new(),
                 camera_pointer: PointerState::new(),
@@ -144,6 +146,10 @@ impl Demo {
     ) -> FullOutput<'a> {
         let mut panel_rect = Rect::from_min_size(Pos2::ZERO, Vec2::ZERO);
 
+        let dt = input.dt;
+        let physical_width = (viewport.x * pixels_per_point).round().max(0.0) as u32;
+        let physical_height = (viewport.y * pixels_per_point).round().max(0.0) as u32;
+
         let Demo {
             context,
             camera,
@@ -152,6 +158,7 @@ impl Demo {
             gtao,
             ssr,
             temporal,
+            smoothed_frame_seconds,
             ui_state,
         } = self;
         let UiState {
@@ -159,6 +166,19 @@ impl Demo {
             camera_pointer,
             panel,
         } = ui_state;
+
+        if dt.is_finite() && dt > 0.0 {
+            if *smoothed_frame_seconds > 0.0 {
+                *smoothed_frame_seconds += (dt - *smoothed_frame_seconds) * 0.1;
+            } else {
+                *smoothed_frame_seconds = dt;
+            }
+        }
+        let fps = if *smoothed_frame_seconds > 0.0 {
+            1.0 / *smoothed_frame_seconds
+        } else {
+            0.0
+        };
 
         let frame = context.run(viewport, pixels_per_point, input, |ui| {
             let panel_width = (viewport.x - PANEL_MARGIN * 2.0).clamp(0.0, PANEL_MAX_WIDTH);
@@ -170,6 +190,13 @@ impl Demo {
                         vec2(panel_width, panel_height),
                         panel_frame_style(),
                         |ui| {
+                            ui.label("wgpu-passes");
+                            ui.label(&format!("Resolution: {physical_width} x {physical_height}"));
+                            if fps > 0.0 {
+                                ui.label(&format!("FPS: {fps:.1}"));
+                            } else {
+                                ui.label("FPS: --");
+                            }
                             let size = ui.available_size();
                             let _ =
                                 ui.scrollable_with_bars(size, ScrollBars::VERTICAL, scroll, |ui| {
@@ -247,7 +274,6 @@ fn draw_panel(
     ssr: &mut SsrParams,
     temporal: &mut TemporalParams,
 ) {
-    ui.label("wgpu-passes");
     ui.label("Drag to orbit, wheel to zoom");
     ui.horizontal(|ui| {
         for value in DemoMode::ALL {
