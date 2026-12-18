@@ -8,6 +8,9 @@ members = [
     "demos/gtao-demo",
     "demos/ssr-demo",
     "demos/fxaa-demo",
+    "demos/window-demo",
+    "demos/window-demo-native",
+    "demos/window-demo-web",
 ]
 
 [workspace.package]
@@ -23,10 +26,29 @@ png = "0.18"
 wgpu = "31"
 naga = "31"
 
+# Interactive demo dependencies.
+log = "0.4"
+env_logger = "0.11"
+console_log = "1.1"
+console_error_panic_hook = "0.1"
+winit = { version = "0.30", default-features = false }
+tinim-gui = "0.1.0-alpha.2"
+tinim-wgpu = "0.1.0-alpha.2"
+tinim-winit = "0.1.0-alpha.2"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = [
+    "Document",
+    "Element",
+    "HtmlCanvasElement",
+    "Window",
+] }
+
 gtao-pass-wgpu = { version = "0.1.0", path = "crates/gtao-pass-wgpu" }
 ssr-pass-wgpu = { version = "0.1.0", path = "crates/ssr-pass-wgpu" }
 fxaa-pass-wgpu = { version = "0.1.0", path = "crates/fxaa-pass-wgpu" }
 demo-harness = { path = "demos/demo-harness" }
+window-demo = { path = "demos/window-demo" }
 
 [profile.dev]
 debug = false

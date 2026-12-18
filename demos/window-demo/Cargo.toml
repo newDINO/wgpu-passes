@@ -1,0 +1,41 @@
+[package]
+name = "window-demo"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "window_demo"
+path = "src/lib.rs"
+
+[dependencies]
+demo-harness.workspace = true
+fxaa-pass-wgpu.workspace = true
+gtao-pass-wgpu.workspace = true
+ssr-pass-wgpu.workspace = true
+bytemuck.workspace = true
+glam.workspace = true
+log.workspace = true
+tinim-gui.workspace = true
+tinim-wgpu.workspace = true
+wgpu.workspace = true
+winit.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+pollster.workspace = true
+# Default features enable winit's X11 backend and raw-window-handle support.
+tinim-winit.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+tinim-winit = { workspace = true, default-features = false }
+wasm-bindgen.workspace = true
+wasm-bindgen-futures.workspace = true
+web-sys.workspace = true
+# Enable WebGL output for browsers that do not provide WebGPU.
+wgpu = { workspace = true, features = ["webgl"] }
+
+[features]
+# Forward to tinim-winit so the native demo can opt into the Wayland backend.
+wayland = ["tinim-winit/wayland"]
+wayland-dlopen = ["tinim-winit/wayland-dlopen"]

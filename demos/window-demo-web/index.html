@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>wgpu-passes window demo</title>
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: #08080c;
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="wgpu-passes-canvas"></canvas>
+    <script type="module">
+      import init from "./pkg/window_demo_web.js";
+
+      init().catch((error) => {
+        console.error(error);
+        document.body.textContent = `Failed to start the demo: ${error}`;
+      });
+    </script>
+  </body>
+</html>

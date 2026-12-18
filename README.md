@@ -1,7 +1,7 @@
 # wgpu-passes
 
 A workspace of reusable screen-space render passes for [`wgpu`], plus the
-offscreen demos used to exercise them.
+offscreen and interactive window demos used to exercise them.
 
 | path | crate | published | what it does |
 | --- | --- | --- | --- |
@@ -12,6 +12,9 @@ offscreen demos used to exercise them.
 | `demos/gtao-demo` | `gtao-demo` | no | Offscreen GTAO demo covering every supported normal mode. |
 | `demos/ssr-demo` | `ssr-demo` | no | Offscreen SSR demo plus the `ssr_smoke` specialization smoke test. |
 | `demos/fxaa-demo` | `fxaa-demo` | no | Offscreen FXAA demo. |
+| `demos/window-demo` | `window-demo` | no | Shared `rlib` for the interactive window demo: winit + wgpu application loop, screen-space pass renderer and tinim-gui controls. |
+| `demos/window-demo-native` | `window-demo-native` | no | Native executable for the interactive window demo. |
+| `demos/window-demo-web` | `window-demo-web` | no | WebAssembly `cdylib` entry point and page for the interactive window demo. |
 
 The three published pass crates remain independent crates with their original
 names and public APIs. They share the demo scene and demo plumbing through
@@ -19,7 +22,43 @@ names and public APIs. They share the demo scene and demo plumbing through
 
 ## Demos
 
-All demos are headless/offscreen and render the same shared scene from
+### Interactive window demo
+
+`window-demo` renders the shared scene to a live window using `winit`, draws
+the selected pass (`FXAA`, `GTAO` or `SSR`) and overlays `tinim-gui` controls.
+Drag the scene with the mouse or a touch pointer to orbit the camera, use the
+wheel to zoom, and pick the effect plus its parameters from the panel.
+
+The demo is split into three crates like the tinim-gui demo workspace:
+
+| crate | role |
+| --- | --- |
+| `demos/window-demo` | `rlib` with the shared application, renderer and UI logic |
+| `demos/window-demo-native` | native executable |
+| `demos/window-demo-web` | `cdylib` for the browser (WebGPU, with WebGL2 fallback) |
+
+Run the native executable:
+
+```sh
+cargo run -p window-demo-native
+```
+
+Run the web demo with [wasm-pack](https://rustwasm.github.io/wasm-pack/):
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo install wasm-pack
+cd demos/window-demo-web
+wasm-pack build --target web
+python3 -m http.server 8080
+```
+
+Then open <http://localhost:8080>. `index.html` loads the generated
+`pkg/window_demo_web.js` and renders into `#wgpu-passes-canvas`.
+
+### Offscreen demos
+
+The offscreen demos are headless and render the same shared scene from
 `demo-harness` (a reflective floor, walls, colored blockers and a bright box)
 with the same default camera. All outputs go under `target/demos/`, with one
 subdirectory per demo:
@@ -38,8 +77,10 @@ cargo run -p ssr-demo --bin ssr_smoke
 cargo run -p fxaa-demo
 ```
 
-Run from the workspace root. The demos need a working wgpu adapter
+Run from the workspace root. The offscreen demos need a working wgpu adapter
 (Vulkan/Metal/DX12/GL or a software adapter), but no window or display server.
+The interactive demo additionally needs a window system (or a browser for the
+web build).
 
 ## Development
 
@@ -65,6 +106,7 @@ Version 2.0 ([`LICENSE-APACHE`](LICENSE-APACHE)) or MIT license
 The GTAO and SSR shaders and algorithms are ported from [three.js], which is
 MIT licensed. Their original copyright and license notices are preserved in
 `crates/gtao-pass-wgpu/LICENSE-THREEJS` and
-`crates/ssr-pass-wgpu/LICENSE-THREEJS`.
+`crates/ssr-pass-wgpu/LICENSE-THREEJS`. The interactive demo embeds the Comic
+Mono font from the `tinim-gui` demo workspace for its UI text.
 
 [three.js]: https://github.com/mrdoob/three.js
