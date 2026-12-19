@@ -187,7 +187,14 @@ fn fxaa(uv: vec2<f32>) -> vec4<f32> {
             break;
         }
 
-        step_offset = step_offset * acceleration;
+        // FXAA 3.11 treats acceleration 1.0 as linear unit-texel stepping
+        // (1, 2, 3, ...). Multiplying unconditionally would keep the offset at
+        // 1.0 forever, so the search would never leave the first neighbour.
+        if (acceleration <= 1.0) {
+            step_offset = step_offset + 1.0;
+        } else {
+            step_offset = step_offset * acceleration;
+        }
         step_index = step_index + 1u;
     }
 

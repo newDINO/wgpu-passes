@@ -39,7 +39,7 @@ impl FxaaQuality {
 /// | [`edge_threshold_min`](Self::edge_threshold_min) | `1.0 / 12.0 ..= 1.0 / 32.0` | Absolute floor for edge detection in dark areas. |
 /// | [`subpixel_quality`](Self::subpixel_quality) | `0.0 ..= 1.0` | Amount of sub-pixel aliasing removal. `0.0` disables it. |
 /// | [`search_steps`](Self::search_steps) | `2 ..= 32` | Maximum number of samples taken along an edge. |
-/// | [`search_acceleration`](Self::search_acceleration) | `1.0 ..= 4.0` | Step-size multiplier; higher values are cheaper but less accurate. |
+/// | [`search_acceleration`](Self::search_acceleration) | `1.0 ..= 4.0` | Search-offset growth; `1.0` is fine linear stepping, higher values are cheaper but less accurate. |
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FxaaConfig {
     /// Relative luma threshold used to reject low-contrast edges.
@@ -50,7 +50,9 @@ pub struct FxaaConfig {
     pub subpixel_quality: f32,
     /// Maximum number of edge-search steps per direction.
     pub search_steps: u32,
-    /// Multiplier applied to the search offset after every step.
+    /// Search-offset growth per step. A value of `1.0` advances by one texel
+    /// per step (`1, 2, 3, ...`); larger values multiply the offset each step
+    /// (`1, a, a^2, ...`), which is cheaper but coarser.
     pub search_acceleration: f32,
 }
 
