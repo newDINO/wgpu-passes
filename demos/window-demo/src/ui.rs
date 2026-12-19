@@ -2,9 +2,6 @@
 
 use std::ops::RangeInclusive;
 
-use fxaa_pass_wgpu::{FxaaConfig, FxaaQuality};
-use gtao_pass_wgpu::GtaoParams;
-use ssr_pass_wgpu::{SsrParams, TemporalParams};
 use tinim_gui::{
     Color32, Context, Edges, FrameStyle, FullOutput, PointerId, PointerInput, PointerKind, Pos2,
     RawInput, Rect, ScrollBars, ScrollState, SliderState, Stroke, Style, TextureId, Ui, Vec2, pos2,
@@ -12,10 +9,8 @@ use tinim_gui::{
 };
 
 use crate::camera::OrbitCamera;
-use crate::renderer::{
-    DemoMode, MAX_RENDER_SCALE, MIN_RENDER_SCALE, RenderParams, SsrRenderSettings,
-    scaled_render_size,
-};
+use crate::passes::{DemoMode, FxaaControls, GtaoControls, SsrControls};
+use crate::renderer::{MAX_RENDER_SCALE, MIN_RENDER_SCALE, RenderParams, scaled_render_size};
 
 /// Comic Mono is embedded so the demo renders identically on native and web.
 const FONT: &[u8] = include_bytes!("../assets/ComicMono.ttf");
@@ -30,10 +25,9 @@ pub struct Demo {
     context: Context,
     camera: OrbitCamera,
     mode: DemoMode,
-    fxaa: FxaaConfig,
-    gtao: GtaoParams,
-    ssr: SsrParams,
-    temporal: TemporalParams,
+    fxaa: FxaaControls,
+    gtao: GtaoControls,
+    ssr: SsrControls,
     render_scale: f32,
     smoothed_frame_seconds: f32,
     panel_collapsed: bool,
@@ -198,30 +192,6 @@ impl CameraInputState {
 struct PanelState {
     render_scale: SliderState,
     camera_fov: SliderState,
-
-    fxaa_edge_threshold: SliderState,
-    fxaa_edge_threshold_min: SliderState,
-    fxaa_subpixel_quality: SliderState,
-    fxaa_search_steps: SliderState,
-    fxaa_search_acceleration: SliderState,
-
-    gtao_radius: SliderState,
-    gtao_distance_exponent: SliderState,
-    gtao_thickness: SliderState,
-    gtao_distance_falloff: SliderState,
-    gtao_scale: SliderState,
-
-    ssr_quality: SliderState,
-    ssr_mirror_bias: SliderState,
-    ssr_max_distance: SliderState,
-    ssr_thickness: SliderState,
-    ssr_intensity: SliderState,
-    ssr_max_luminance: SliderState,
-    ssr_screen_edge_fade: SliderState,
-    ssr_step_exponent: SliderState,
-    ssr_max_frames: SliderState,
-    ssr_clamp_intensity: SliderState,
-    ssr_flicker_suppression: SliderState,
 }
 
 impl Default for PanelState {
@@ -229,27 +199,6 @@ impl Default for PanelState {
         Self {
             render_scale: SliderState::new(),
             camera_fov: SliderState::new(),
-            fxaa_edge_threshold: SliderState::new(),
-            fxaa_edge_threshold_min: SliderState::new(),
-            fxaa_subpixel_quality: SliderState::new(),
-            fxaa_search_steps: SliderState::new(),
-            fxaa_search_acceleration: SliderState::new(),
-            gtao_radius: SliderState::new(),
-            gtao_distance_exponent: SliderState::new(),
-            gtao_thickness: SliderState::new(),
-            gtao_distance_falloff: SliderState::new(),
-            gtao_scale: SliderState::new(),
-            ssr_quality: SliderState::new(),
-            ssr_mirror_bias: SliderState::new(),
-            ssr_max_distance: SliderState::new(),
-            ssr_thickness: SliderState::new(),
-            ssr_intensity: SliderState::new(),
-            ssr_max_luminance: SliderState::new(),
-            ssr_screen_edge_fade: SliderState::new(),
-            ssr_step_exponent: SliderState::new(),
-            ssr_max_frames: SliderState::new(),
-            ssr_clamp_intensity: SliderState::new(),
-            ssr_flicker_suppression: SliderState::new(),
         }
     }
 }
@@ -280,10 +229,9 @@ impl Demo {
             context,
             camera: OrbitCamera::default(),
             mode: DemoMode::Fxaa,
-            fxaa: FxaaConfig::default(),
-            gtao: GtaoParams::default(),
-            ssr: SsrRenderSettings::default().params,
-            temporal: TemporalParams::default(),
+            fxaa: FxaaControls::default(),
+            gtao: GtaoControls::default(),
+            ssr: SsrControls::default(),
             render_scale: 1.0,
             smoothed_frame_seconds: 0.0,
             panel_collapsed: false,
@@ -318,7 +266,6 @@ impl Demo {
             fxaa,
             gtao,
             ssr,
-            temporal,
             render_scale,
             smoothed_frame_seconds,
             panel_collapsed,
@@ -399,7 +346,6 @@ impl Demo {
                                         fxaa,
                                         gtao,
                                         ssr,
-                                        temporal,
                                         render_scale,
                                     );
                                 });
@@ -442,14 +388,8 @@ impl Demo {
             };
             *out = RenderParams {
                 camera: camera.camera(aspect),
-                mode: *mode,
                 render_scale,
-                fxaa: *fxaa,
-                gtao: *gtao,
-                ssr: SsrRenderSettings {
-                    params: *ssr,
-                    temporal: *temporal,
-                },
+                pass: mode.render_pass(fxaa, gtao, ssr),
             };
         });
 
@@ -472,10 +412,9 @@ fn draw_panel(
     panel: &mut PanelState,
     mode: &mut DemoMode,
     camera: &mut OrbitCamera,
-    fxaa: &mut FxaaConfig,
-    gtao: &mut GtaoParams,
-    ssr: &mut SsrParams,
-    temporal: &mut TemporalParams,
+    fxaa: &mut FxaaControls,
+    gtao: &mut GtaoControls,
+    ssr: &mut SsrControls,
     render_scale: &mut f32,
 ) {
     ui.label("Drag to orbit, wheel to zoom");
@@ -499,11 +438,7 @@ fn draw_panel(
     });
     ui.separator();
 
-    match *mode {
-        DemoMode::Fxaa => draw_fxaa_controls(ui, panel, fxaa),
-        DemoMode::Gtao => draw_gtao_controls(ui, panel, gtao),
-        DemoMode::Ssr => draw_ssr_controls(ui, panel, ssr, temporal),
-    }
+    mode.draw_controls(ui, fxaa, gtao, ssr);
 
     ui.separator();
     ui.label("Camera");
@@ -518,193 +453,7 @@ fn draw_panel(
     camera.fov_y = fov_deg.to_radians();
 }
 
-fn draw_fxaa_controls(ui: &mut Ui<'_>, panel: &mut PanelState, fxaa: &mut FxaaConfig) {
-    ui.label("FXAA quality preset");
-    ui.horizontal(|ui| {
-        for (quality, label) in [
-            (FxaaQuality::Low, "Low"),
-            (FxaaQuality::Medium, "Medium"),
-            (FxaaQuality::High, "High"),
-            (FxaaQuality::Ultra, "Ultra"),
-        ] {
-            let selected = *fxaa == FxaaConfig::for_quality(quality);
-            if ui.selectable_label(selected, label).pressed {
-                *fxaa = FxaaConfig::for_quality(quality);
-            }
-        }
-    });
-
-    slider_row(
-        ui,
-        "Edge threshold",
-        &mut fxaa.edge_threshold,
-        0.01..=0.5,
-        &mut panel.fxaa_edge_threshold,
-    );
-    slider_row(
-        ui,
-        "Edge threshold min",
-        &mut fxaa.edge_threshold_min,
-        0.005..=0.25,
-        &mut panel.fxaa_edge_threshold_min,
-    );
-    slider_row(
-        ui,
-        "Subpixel quality",
-        &mut fxaa.subpixel_quality,
-        0.0..=1.0,
-        &mut panel.fxaa_subpixel_quality,
-    );
-    ui.label(&format!("Search steps: {}", fxaa.search_steps));
-    let mut steps = fxaa.search_steps as f32;
-    let _ = ui.slider(&mut steps, 1.0..=32.0, &mut panel.fxaa_search_steps);
-    fxaa.search_steps = steps.round().clamp(1.0, 32.0) as u32;
-    slider_row(
-        ui,
-        "Search acceleration",
-        &mut fxaa.search_acceleration,
-        1.0..=4.0,
-        &mut panel.fxaa_search_acceleration,
-    );
-}
-
-fn draw_gtao_controls(ui: &mut Ui<'_>, panel: &mut PanelState, gtao: &mut GtaoParams) {
-    ui.label("GTAO parameters");
-    slider_row(
-        ui,
-        "Radius",
-        &mut gtao.radius,
-        0.02..=1.5,
-        &mut panel.gtao_radius,
-    );
-    slider_row(
-        ui,
-        "Distance exponent",
-        &mut gtao.distance_exponent,
-        0.1..=4.0,
-        &mut panel.gtao_distance_exponent,
-    );
-    slider_row(
-        ui,
-        "Thickness",
-        &mut gtao.thickness,
-        0.01..=4.0,
-        &mut panel.gtao_thickness,
-    );
-    slider_row(
-        ui,
-        "Distance falloff",
-        &mut gtao.distance_falloff,
-        0.1..=4.0,
-        &mut panel.gtao_distance_falloff,
-    );
-    slider_row(
-        ui,
-        "Scale",
-        &mut gtao.scale,
-        0.25..=4.0,
-        &mut panel.gtao_scale,
-    );
-}
-
-fn draw_ssr_controls(
-    ui: &mut Ui<'_>,
-    panel: &mut PanelState,
-    ssr: &mut SsrParams,
-    temporal: &mut TemporalParams,
-) {
-    ui.label("SSR trace parameters");
-    slider_row(
-        ui,
-        "Quality",
-        &mut ssr.quality,
-        0.05..=1.0,
-        &mut panel.ssr_quality,
-    );
-    slider_row(
-        ui,
-        "Mirror bias",
-        &mut ssr.mirror_bias,
-        0.0..=1.0,
-        &mut panel.ssr_mirror_bias,
-    );
-    slider_row(
-        ui,
-        "Max distance",
-        &mut ssr.max_distance,
-        0.5..=20.0,
-        &mut panel.ssr_max_distance,
-    );
-    slider_row(
-        ui,
-        "Thickness",
-        &mut ssr.thickness,
-        0.01..=0.5,
-        &mut panel.ssr_thickness,
-    );
-    slider_row(
-        ui,
-        "Intensity",
-        &mut ssr.intensity,
-        0.0..=4.0,
-        &mut panel.ssr_intensity,
-    );
-    slider_row(
-        ui,
-        "Max luminance",
-        &mut ssr.max_luminance,
-        1.0..=100.0,
-        &mut panel.ssr_max_luminance,
-    );
-    slider_row(
-        ui,
-        "Screen edge fade",
-        &mut ssr.screen_edge_fade,
-        0.0..=1.0,
-        &mut panel.ssr_screen_edge_fade,
-    );
-    slider_row(
-        ui,
-        "Step exponent",
-        &mut ssr.step_exponent,
-        1.0..=6.0,
-        &mut panel.ssr_step_exponent,
-    );
-    ui.horizontal(|ui| {
-        ui.checkbox(&mut ssr.binary_refine);
-        ui.label("Binary refine");
-    });
-
-    ui.separator();
-    ui.label("Temporal parameters");
-    slider_row(
-        ui,
-        "Max frames",
-        &mut temporal.max_frames,
-        1.0..=64.0,
-        &mut panel.ssr_max_frames,
-    );
-    slider_row(
-        ui,
-        "Clamp intensity",
-        &mut temporal.clamp_intensity,
-        0.0..=1.0,
-        &mut panel.ssr_clamp_intensity,
-    );
-    slider_row(
-        ui,
-        "Flicker suppression",
-        &mut temporal.flicker_suppression,
-        0.0..=2.0,
-        &mut panel.ssr_flicker_suppression,
-    );
-    ui.horizontal(|ui| {
-        ui.checkbox(&mut temporal.hit_point_reprojection);
-        ui.label("Hit-point reprojection");
-    });
-}
-
-fn slider_row(
+pub(crate) fn slider_row(
     ui: &mut Ui<'_>,
     label: &str,
     value: &mut f32,

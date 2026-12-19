@@ -7,11 +7,13 @@
 
 mod app;
 mod camera;
+mod passes;
 mod renderer;
 mod ui;
 
 pub use app::{App, AppInner};
 pub use camera::OrbitCamera;
-pub use renderer::{DemoMode, DemoRenderer, RenderParams, SsrRenderSettings};
+pub use passes::{DemoMode, PassParams, SsrRenderSettings};
+pub use renderer::{DemoRenderer, RenderParams};
 pub use tinim_winit::winit;
 pub use ui::Demo;
