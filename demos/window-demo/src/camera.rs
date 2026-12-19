@@ -16,7 +16,7 @@ const MAX_PITCH: f32 = 1.45;
 const ORBIT_SENSITIVITY: f32 = 0.008;
 const ZOOM_SENSITIVITY: f32 = 0.0015;
 
-/// A spherical orbit camera around [`DEFAULT_TARGET`].
+/// A spherical orbit camera around [`Self::target`].
 #[derive(Clone, Copy, Debug)]
 pub struct OrbitCamera {
     pub target: Vec3,
