@@ -1,0 +1,17 @@
+[package]
+name = "panini-pass-wgpu"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "A reusable Panini projection post-processing pass for wgpu."
+readme = "README.md"
+keywords = ["panini", "projection", "post-processing", "wgpu", "webgpu"]
+categories = ["graphics", "rendering", "game-development"]
+
+[dependencies]
+bytemuck.workspace = true
+wgpu.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wgpu = { workspace = true, features = ["webgl"] }

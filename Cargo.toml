@@ -4,10 +4,12 @@ members = [
     "crates/gtao-pass-wgpu",
     "crates/ssr-pass-wgpu",
     "crates/fxaa-pass-wgpu",
+    "crates/panini-pass-wgpu",
     "demos/demo-harness",
     "demos/gtao-demo",
     "demos/ssr-demo",
     "demos/fxaa-demo",
+    "demos/panini-demo",
     "demos/window-demo",
     "demos/window-demo-native",
     "demos/window-demo-web",
@@ -47,6 +49,7 @@ web-sys = { version = "0.3", features = [
 gtao-pass-wgpu = { version = "0.1.0", path = "crates/gtao-pass-wgpu" }
 ssr-pass-wgpu = { version = "0.1.0", path = "crates/ssr-pass-wgpu" }
 fxaa-pass-wgpu = { version = "0.1.0", path = "crates/fxaa-pass-wgpu" }
+panini-pass-wgpu = { version = "0.1.0", path = "crates/panini-pass-wgpu" }
 demo-harness = { path = "demos/demo-harness" }
 window-demo = { path = "demos/window-demo" }
 

@@ -1474,6 +1474,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "panini-demo"
+version = "0.1.0"
+dependencies = [
+ "demo-harness",
+ "panini-pass-wgpu",
+ "wgpu",
+]
+
+[[package]]
+name = "panini-pass-wgpu"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "wgpu",
+]
+
+[[package]]
 name = "parking_lot"
 version = "0.12.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2718,6 +2735,7 @@ dependencies = [
  "glam",
  "gtao-pass-wgpu",
  "log",
+ "panini-pass-wgpu",
  "pollster",
  "ssr-pass-wgpu",
  "tinim-gui",

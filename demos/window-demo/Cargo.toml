@@ -13,6 +13,7 @@ path = "src/lib.rs"
 demo-harness.workspace = true
 fxaa-pass-wgpu.workspace = true
 gtao-pass-wgpu.workspace = true
+panini-pass-wgpu.workspace = true
 ssr-pass-wgpu.workspace = true
 bytemuck.workspace = true
 glam.workspace = true

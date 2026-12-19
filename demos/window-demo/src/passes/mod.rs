@@ -2,14 +2,17 @@
 
 mod fxaa;
 mod gtao;
+mod panini;
 mod ssr;
 
 use fxaa_pass_wgpu::FxaaConfig;
 use gtao_pass_wgpu::GtaoParams;
+use panini_pass_wgpu::PaniniConfig;
 use tinim_gui::Ui;
 
 pub(crate) use fxaa::{FxaaControls, FxaaPass};
 pub(crate) use gtao::{GtaoControls, GtaoPass};
+pub(crate) use panini::{PaniniControls, PaniniPass};
 pub use ssr::SsrRenderSettings;
 pub(crate) use ssr::{SsrControls, SsrPass};
 
@@ -19,16 +22,23 @@ pub enum DemoMode {
     Fxaa,
     Gtao,
     Ssr,
+    Panini,
 }
 
 impl DemoMode {
-    pub const ALL: [DemoMode; 3] = [DemoMode::Fxaa, DemoMode::Gtao, DemoMode::Ssr];
+    pub const ALL: [DemoMode; 4] = [
+        DemoMode::Fxaa,
+        DemoMode::Gtao,
+        DemoMode::Ssr,
+        DemoMode::Panini,
+    ];
 
     pub fn label(self) -> &'static str {
         match self {
             DemoMode::Fxaa => "FXAA",
             DemoMode::Gtao => "GTAO",
             DemoMode::Ssr => "SSR",
+            DemoMode::Panini => "Panini",
         }
     }
 
@@ -38,11 +48,13 @@ impl DemoMode {
         fxaa: &mut FxaaControls,
         gtao: &mut GtaoControls,
         ssr: &mut SsrControls,
+        panini: &mut PaniniControls,
     ) {
         match self {
             DemoMode::Fxaa => fxaa.draw(ui),
             DemoMode::Gtao => gtao.draw(ui),
             DemoMode::Ssr => ssr.draw(ui),
+            DemoMode::Panini => panini.draw(ui),
         }
     }
 
@@ -51,11 +63,14 @@ impl DemoMode {
         fxaa: &FxaaControls,
         gtao: &GtaoControls,
         ssr: &SsrControls,
+        panini: &PaniniControls,
+        camera_fov_y: f32,
     ) -> PassParams {
         match self {
             DemoMode::Fxaa => PassParams::Fxaa(fxaa.config()),
             DemoMode::Gtao => PassParams::Gtao(gtao.params()),
             DemoMode::Ssr => PassParams::Ssr(ssr.settings()),
+            DemoMode::Panini => PassParams::Panini(panini.config().with_fov_y(camera_fov_y)),
         }
     }
 }
@@ -66,6 +81,7 @@ pub enum PassParams {
     Fxaa(FxaaConfig),
     Gtao(GtaoParams),
     Ssr(SsrRenderSettings),
+    Panini(PaniniConfig),
 }
 
 impl Default for PassParams {
@@ -80,6 +96,7 @@ impl PassParams {
             PassParams::Fxaa(_) => DemoMode::Fxaa,
             PassParams::Gtao(_) => DemoMode::Gtao,
             PassParams::Ssr(_) => DemoMode::Ssr,
+            PassParams::Panini(_) => DemoMode::Panini,
         }
     }
 }

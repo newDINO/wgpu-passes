@@ -8,16 +8,18 @@ offscreen and interactive window demos used to exercise them.
 | `crates/gtao-pass-wgpu` | `gtao-pass-wgpu` | yes | Ground truth ambient occlusion (GTAO) pass. Intended to run after the depth/normal prepass and before the forward/lighting pass; it is not tied to a post-processing pipeline. |
 | `crates/ssr-pass-wgpu` | `ssr-pass-wgpu` | yes | Stochastic screen-space reflections with temporal reprojection and recurrent denoise. |
 | `crates/fxaa-pass-wgpu` | `fxaa-pass-wgpu` | yes | Small FXAA post-processing pass. |
+| `crates/panini-pass-wgpu` | `panini-pass-wgpu` | yes | Panini projection post-processing pass for wide field-of-view perspective renders. |
 | `demos/demo-harness` | `demo-harness` | no | Shared offscreen device, camera, scene G-buffer, readback and image output for the demos. |
 | `demos/gtao-demo` | `gtao-demo` | no | Offscreen GTAO demo covering every supported normal mode. |
 | `demos/ssr-demo` | `ssr-demo` | no | Offscreen SSR demo plus the `ssr_smoke` specialization smoke test. |
 | `demos/fxaa-demo` | `fxaa-demo` | no | Offscreen FXAA demo. |
+| `demos/panini-demo` | `panini-demo` | no | Offscreen Panini projection demo. |
 | `demos/window-demo` | `window-demo` | no | Shared `rlib` for the interactive window demo: winit + wgpu application loop, screen-space pass renderer and tinim-gui controls. |
 | `demos/window-demo-native` | `window-demo-native` | no | Native executable for the interactive window demo. |
 | `demos/window-demo-web` | `window-demo-web` | no | WebAssembly `cdylib` entry point and page for the interactive window demo. |
 
-The three published pass crates remain independent crates with their original
-names and public APIs. They share the demo scene and demo plumbing through
+The published pass crates remain independent crates with their original names
+and public APIs. They share the demo scene and demo plumbing through
 `demo-harness`; there is currently no shared published runtime crate.
 
 ## Demos
@@ -25,7 +27,8 @@ names and public APIs. They share the demo scene and demo plumbing through
 ### Interactive window demo
 
 `window-demo` renders the shared scene to a live window using `winit`, draws
-the selected pass (`FXAA`, `GTAO` or `SSR`) and overlays `tinim-gui` controls.
+the selected pass (`FXAA`, `GTAO`, `SSR` or `Panini`) and overlays `tinim-gui`
+controls.
 Drag the scene with the mouse or one touch pointer to orbit the camera, use
 the wheel to zoom, or use two touch pointers to pinch-zoom and pan the camera.
 Adjust the 3D render resolution scale, and pick the effect plus
@@ -79,6 +82,9 @@ cargo run -p ssr-demo --bin ssr_smoke
 
 # FXAA: target/demos/fxaa/scene.png and target/demos/fxaa/fxaa.png
 cargo run -p fxaa-demo
+
+# Panini projection: target/demos/panini/scene.png and target/demos/panini/panini.png
+cargo run -p panini-demo
 ```
 
 Run from the workspace root. The offscreen demos need a working wgpu adapter
@@ -99,6 +105,7 @@ Only the crates under `crates/` are meant to be published:
 cargo publish -p gtao-pass-wgpu
 cargo publish -p ssr-pass-wgpu
 cargo publish -p fxaa-pass-wgpu
+cargo publish -p panini-pass-wgpu
 ```
 
 ## License

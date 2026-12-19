@@ -9,7 +9,7 @@ use tinim_gui::{
 };
 
 use crate::camera::OrbitCamera;
-use crate::passes::{DemoMode, FxaaControls, GtaoControls, SsrControls};
+use crate::passes::{DemoMode, FxaaControls, GtaoControls, PaniniControls, SsrControls};
 use crate::renderer::{MAX_RENDER_SCALE, MIN_RENDER_SCALE, RenderParams, scaled_render_size};
 
 /// Comic Mono is embedded so the demo renders identically on native and web.
@@ -28,6 +28,7 @@ pub struct Demo {
     fxaa: FxaaControls,
     gtao: GtaoControls,
     ssr: SsrControls,
+    panini: PaniniControls,
     render_scale: f32,
     smoothed_frame_seconds: f32,
     panel_collapsed: bool,
@@ -232,6 +233,7 @@ impl Demo {
             fxaa: FxaaControls::default(),
             gtao: GtaoControls::default(),
             ssr: SsrControls::default(),
+            panini: PaniniControls::default(),
             render_scale: 1.0,
             smoothed_frame_seconds: 0.0,
             panel_collapsed: false,
@@ -266,6 +268,7 @@ impl Demo {
             fxaa,
             gtao,
             ssr,
+            panini,
             render_scale,
             smoothed_frame_seconds,
             panel_collapsed,
@@ -346,6 +349,7 @@ impl Demo {
                                         fxaa,
                                         gtao,
                                         ssr,
+                                        panini,
                                         render_scale,
                                     );
                                 });
@@ -386,10 +390,11 @@ impl Demo {
             } else {
                 1.0
             };
+            let camera_fov_y = camera.fov_y;
             *out = RenderParams {
                 camera: camera.camera(aspect),
                 render_scale,
-                pass: mode.render_pass(fxaa, gtao, ssr),
+                pass: mode.render_pass(fxaa, gtao, ssr, panini, camera_fov_y),
             };
         });
 
@@ -415,6 +420,7 @@ fn draw_panel(
     fxaa: &mut FxaaControls,
     gtao: &mut GtaoControls,
     ssr: &mut SsrControls,
+    panini: &mut PaniniControls,
     render_scale: &mut f32,
 ) {
     ui.label("Drag to orbit, wheel to zoom");
@@ -438,7 +444,7 @@ fn draw_panel(
     });
     ui.separator();
 
-    mode.draw_controls(ui, fxaa, gtao, ssr);
+    mode.draw_controls(ui, fxaa, gtao, ssr, panini);
 
     ui.separator();
     ui.label("Camera");

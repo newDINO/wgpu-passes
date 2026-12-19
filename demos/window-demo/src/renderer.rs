@@ -6,7 +6,8 @@ use demo_harness::{
 };
 
 use crate::passes::{
-    DemoMode, FxaaPass, GtaoPass, PassParams, SsrPass, create_sampler, sampler_entry, texture_entry,
+    DemoMode, FxaaPass, GtaoPass, PaniniPass, PassParams, SsrPass, create_sampler, sampler_entry,
+    texture_entry,
 };
 
 /// Format of the scene G-buffer and HDR SSR inputs.
@@ -118,6 +119,7 @@ pub struct DemoRenderer {
     fxaa: FxaaPass,
     gtao: GtaoPass,
     ssr: SsrPass,
+    panini: PaniniPass,
     output_width: u32,
     output_height: u32,
     render_width: u32,
@@ -156,6 +158,7 @@ impl DemoRenderer {
         gtao.resize(device, &gbuffer);
         let mut ssr = SsrPass::new(device);
         ssr.resize(device, &gbuffer);
+        let panini = PaniniPass::new(device);
         Self {
             scene,
             presenter,
@@ -166,6 +169,7 @@ impl DemoRenderer {
             fxaa,
             gtao,
             ssr,
+            panini,
             output_width,
             output_height,
             render_width,
@@ -265,6 +269,16 @@ impl DemoRenderer {
                 }
                 self.ssr
                     .render(queue, encoder, &params.camera, ssr, &self.final_view);
+            }
+            PassParams::Panini(config) => {
+                self.panini.render(
+                    device,
+                    queue,
+                    encoder,
+                    &self.gbuffer,
+                    &self.final_view,
+                    *config,
+                );
             }
         }
         self.last_mode = Some(params.pass.mode());
