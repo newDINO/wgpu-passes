@@ -113,7 +113,7 @@ version = "1.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "76a5cf9d05ffa9c878c447b33b069605e890ebcd36d2761f86367873c2ecaa7f"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -124,7 +124,7 @@ checksum = "2c2d00c1b2d84cef823d89d4da02ad8ff1e76c969e029da990b40f16dc834221"
 dependencies = [
  "anstyle",
  "once_cell_polyfill",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -2122,9 +2122,9 @@ dependencies = [
 
 [[package]]
 name = "tinim-gui"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a16b358148359144ef14a622dc731953c2c08ffa87eec16ddca28bb42c398683"
+checksum = "96363ae4ac469ae3263817b4ccab4070fb3a0051d10a6d10b3d1ce459057cb4a"
 dependencies = [
  "rustc-hash 2.1.5",
  "tinim-paint",
@@ -2135,9 +2135,9 @@ dependencies = [
 
 [[package]]
 name = "tinim-paint"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cbb421da4b1759eea937225a9795989b4f4c7b051c4d301439e0f342001e2971"
+checksum = "ef9fef2e197e27122b147a68c61ef7df2ec5e1720dcb0ffcc51b257d79d0d988"
 dependencies = [
  "bytemuck",
  "glam",
@@ -2145,9 +2145,9 @@ dependencies = [
 
 [[package]]
 name = "tinim-paint-text"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "83643532f0f9c1aa689b43d99776de2bd79cd238cde280bd2c869010ea8ee9ec"
+checksum = "8ae97c292da88b55a1c349fbc335900d40552fb3acec88ffb0ea039f94b2c6dd"
 dependencies = [
  "rustc-hash 2.1.5",
  "tinim-paint",
@@ -2156,9 +2156,9 @@ dependencies = [
 
 [[package]]
 name = "tinim-text"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "815efb1b3dd4f7ab5685d195bc3b72fa16b2ca14447646258420fcd1a191e79f"
+checksum = "657252d452158709707ffc25eb8ae1148a35da1be4d9818673ecc1c3a1066d30"
 dependencies = [
  "ab_glyph_rasterizer",
  "glam",
@@ -2173,9 +2173,9 @@ dependencies = [
 
 [[package]]
 name = "tinim-wgpu"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2b3ca2735fb2c9137973a5bde9336aadf35f462f8a7fd51b84c6e6126d5d45c9"
+checksum = "cd8f6385f52ebb716b94a9bb79a18c1c4832096e8ff0fdaf362872aeb8db4b8b"
 dependencies = [
  "bytemuck",
  "rustc-hash 2.1.5",
@@ -2185,9 +2185,9 @@ dependencies = [
 
 [[package]]
 name = "tinim-winit"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7ae3d12972bb327e549871b2864999c5ea36cda3de9d3812bfc4b9b82bad9682"
+checksum = "791ca510af736b5d28d172d293c6ba537d67d7b9d18e8f582b9f14d40721bb72"
 dependencies = [
  "copypasta",
  "log",

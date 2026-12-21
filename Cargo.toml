@@ -34,9 +34,9 @@ env_logger = "0.11"
 console_log = "1.1"
 console_error_panic_hook = "0.1"
 winit = { version = "0.30", default-features = false }
-tinim-gui = "0.1.0-alpha.2"
-tinim-wgpu = "0.1.0-alpha.2"
-tinim-winit = "0.1.0-alpha.2"
+tinim-gui = "0.1.0-alpha.3"
+tinim-wgpu = "0.1.0-alpha.3"
+tinim-winit = "0.1.0-alpha.3"
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
 web-sys = { version = "0.3", features = [
