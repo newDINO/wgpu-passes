@@ -410,13 +410,21 @@ impl SceneRenderer {
 }
 
 fn build_scene(vertices: &mut Vec<Vertex>) {
-    // Reflective floor.
+    // Reflective floor, split in half: the left half is fully smooth and the
+    // right half is rough so the same scene shows SSR at contrasting roughness.
     add_box(
         vertices,
         [-5.0, -0.3, -5.0],
+        [0.0, 0.0, 5.0],
+        [0.38, 0.42, 0.48],
+        0.0,
+    );
+    add_box(
+        vertices,
+        [0.0, -0.3, -5.0],
         [5.0, 0.0, 5.0],
         [0.38, 0.42, 0.48],
-        0.12,
+        0.5,
     );
     // Back wall and side walls.
     add_box(
