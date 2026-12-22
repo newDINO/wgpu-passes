@@ -478,6 +478,68 @@ fn build_scene(vertices: &mut Vec<Vertex>) {
         [2.6, 1.8, 0.8],
         0.18,
     );
+
+    // Foreground close-proximity props: the narrow gaps between these boxes
+    // are smaller than the default GTAO radius (0.25), making contact
+    // occlusion and grazing-angle behavior easy to inspect.
+    add_box(
+        vertices,
+        [-3.65, 0.0, 2.45],
+        [-2.95, 0.8, 3.85],
+        [0.34, 0.44, 0.55],
+        0.7,
+    );
+    add_box(
+        vertices,
+        [-2.83, 0.0, 2.45],
+        [-2.13, 0.8, 3.85],
+        [0.5, 0.34, 0.42],
+        0.7,
+    );
+    add_box(
+        vertices,
+        [2.55, 0.0, 2.25],
+        [3.1, 1.0, 3.75],
+        [0.42, 0.5, 0.36],
+        0.65,
+    );
+    add_box(
+        vertices,
+        [3.22, 0.0, 2.25],
+        [3.77, 1.0, 3.75],
+        [0.52, 0.42, 0.3],
+        0.65,
+    );
+    // Three thin slabs packed closely together.
+    add_box(
+        vertices,
+        [0.25, 0.0, 2.35],
+        [0.55, 0.65, 3.45],
+        [0.46, 0.46, 0.54],
+        0.75,
+    );
+    add_box(
+        vertices,
+        [0.64, 0.0, 2.35],
+        [0.94, 0.65, 3.45],
+        [0.38, 0.5, 0.5],
+        0.75,
+    );
+    add_box(
+        vertices,
+        [1.03, 0.0, 2.35],
+        [1.33, 0.65, 3.45],
+        [0.5, 0.38, 0.48],
+        0.75,
+    );
+    // Thin slab close to the right wall to show occlusion on a grazing wall.
+    add_box(
+        vertices,
+        [4.38, 0.0, 1.2],
+        [4.74, 1.3, 4.3],
+        [0.4, 0.45, 0.48],
+        0.7,
+    );
 }
 
 fn add_box(

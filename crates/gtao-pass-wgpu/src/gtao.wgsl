@@ -79,11 +79,23 @@ fn fs_main(in: VertexOutput) -> @location(0) f32 {
         }
         let slice_bitangent = slice_bitangent_raw / slice_bitangent_len;
         let slice_tangent = cross(slice_bitangent, view_dir);
-        let normal_in_slice = safe_normalize(
-            view_normal - slice_bitangent * dot(view_normal, slice_bitangent),
-        );
 
-        let tangent_to_normal_in_slice = cross(normal_in_slice, slice_bitangent);
+        // Project the view normal onto the slice plane (remove the component
+        // along slice_bitangent). Keep the unnormalized length: it is the
+        // foreshortening weight of this slice (Activision GTAO paper, 3.2).
+        let projected_normal_raw =
+            view_normal - slice_bitangent * dot(view_normal, slice_bitangent);
+        let projected_normal_len = length(projected_normal_raw);
+        let projected_normal = projected_normal_raw / max(projected_normal_len, 1e-4);
+
+        // Angle of the projected normal within the slice plane, signed by the
+        // tangent direction.
+        let n_sin = dot(projected_normal, slice_tangent);
+        let n_cos = clamp(dot(projected_normal, view_dir), 0.0, 1.0);
+        let sign_n_sin = select(-1.0, 1.0, n_sin >= 0.0);
+        let angle_n = sign_n_sin * acos(n_cos);
+
+        let tangent_to_normal_in_slice = cross(projected_normal, slice_bitangent);
         var cos_horizons = vec2f(
             dot(view_dir, tangent_to_normal_in_slice),
             dot(view_dir, -tangent_to_normal_in_slice),
@@ -114,15 +126,17 @@ fn fs_main(in: VertexOutput) -> @location(0) f32 {
             }
         }
 
+        // Cosine-weighted integration of the horizons over the slice,
+        // in closed form (Activision GTAO paper, Eq. 7).
         let cos_h = clamp(cos_horizons, vec2f(-1.0), vec2f(1.0));
-        let sin_horizons = sqrt(max(vec2f(0.0), vec2f(1.0) - cos_h * cos_h));
-        let nx = dot(normal_in_slice, slice_tangent);
-        let ny = dot(normal_in_slice, view_dir);
-        let nxb = 0.5
-            * (acos(cos_h.y) - acos(cos_h.x) + sin_horizons.x * cos_h.x
-                - sin_horizons.y * cos_h.y);
-        let nyb = 0.5 * (2.0 - cos_h.x * cos_h.x - cos_h.y * cos_h.y);
-        ao += nx * nxb + ny * nyb;
+        let h_pos = acos(cos_h.y);
+        let h_neg = -acos(cos_h.x);
+        let term_pos =
+            -cos(2.0 * h_pos - angle_n) + n_cos + 2.0 * h_pos * n_sin;
+        let term_neg =
+            -cos(2.0 * h_neg - angle_n) + n_cos + 2.0 * h_neg * n_sin;
+        let slice_occlusion = (term_pos + term_neg) * 0.25;
+        ao += projected_normal_len * slice_occlusion;
     }
 
     ao = clamp(ao / f32(DIRECTIONS), 0.0, 1.0);
